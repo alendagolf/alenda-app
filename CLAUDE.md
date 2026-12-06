@@ -51,7 +51,7 @@ Prevalecen sobre la especificación cuando no coincidan.
 
 ## Estado de la Fase 1
 - Pasos 0 a 3 terminados y comprobados por Juan Pedro en su móvil (06/12/2026): registro público desactivado en Supabase y cuentas del administrador y del profesor de prueba creadas.
-- Paso 4 (Ajustes): escuela, niveles con indicadores, profesores, periodos y áreas; cada sección se guarda por separado y avisa si sales con cambios sin guardar. Solo el administrador ve la configuración. El cambio de logo desde la app queda para la Fase 2.
+- Paso 4 (Ajustes) terminado y comprobado en el móvil (06/12/2026): escuela, niveles con indicadores, profesores, periodos y áreas; cada sección se guarda por separado y avisa si sales con cambios sin guardar. Solo el administrador ve la configuración. El cambio de logo desde la app queda para la Fase 2.
 
 ## Orden de trabajo
 Fase 1 (equipo) → Fase 2 (evaluación e informes) → Fase 3 (familias e inscripción) → Fase 4 (mejoras). Detalle en la especificación.
