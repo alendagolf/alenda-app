@@ -9,6 +9,8 @@ import Ajustes from './pages/Ajustes';
 import Entrar from './pages/Entrar';
 import SinAcceso from './pages/SinAcceso';
 import { useSesion } from './lib/sesion';
+import { EscuelaProvider, useEscuela } from './lib/escuela';
+import { confirmarSalida } from './lib/cambiosPendientes';
 
 const PESTANAS = [
   { ruta: '/hoy', nombre: 'Hoy', Icono: IconoHoy },
@@ -23,15 +25,22 @@ export default function App() {
   if (sesion.fase === 'cargando') return <div className="cargando">Cargando…</div>;
   if (sesion.fase === 'sin-sesion') return <Entrar />;
   if (sesion.fase !== 'dentro') return <SinAcceso />;
+  return <EscuelaProvider><Dentro /></EscuelaProvider>;
+}
+
+function Dentro() {
+  const sesion = useSesion();
+  const { escuela } = useEscuela();
+  if (sesion.fase !== 'dentro') return null;
   const { perfil } = sesion;
 
   return (
     <div className="app">
       <header className="top">
         <div className="brand">
-          <img src="/logo-alenda.png" alt="Logo de Alenda Golf" width={110} height={40} />
+          <img src="/logo-alenda.png" alt={`Logo de ${escuela.nombre}`} width={110} height={40} />
           <div>
-            <h1>Alenda Golf</h1>
+            <h1>{escuela.nombre}</h1>
             <div className="sub">{perfil.nombre} · {fechaCorta(hoyISO())}</div>
           </div>
         </div>
@@ -52,7 +61,7 @@ export default function App() {
 
       <nav className="tabs" aria-label="Secciones">
         {PESTANAS.map(({ ruta, nombre, Icono }) => (
-          <NavLink key={ruta} to={ruta} className="tab">
+          <NavLink key={ruta} to={ruta} className="tab" onClick={e => { if (!confirmarSalida()) e.preventDefault(); }}>
             <Icono />
             {nombre}
           </NavLink>

@@ -2,7 +2,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { AuthError, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
-export type Perfil = { id: string; nombre: string; email: string | null; rol: 'admin' | 'profesor' };
+export type Perfil = {
+  id: string; nombre: string; email: string | null; rol: 'admin' | 'profesor';
+  gestiona_alumnos: boolean;   // puede dar de alta y editar alumnos (administrador y, hoy, Castro)
+};
 
 type EstadoSesion =
   | { fase: 'cargando' }
@@ -16,6 +19,7 @@ type Contexto = EstadoSesion & {
   salir: () => Promise<void>;
   cambiarPassword: (nueva: string) => Promise<string | null>;
   reintentar: () => void;
+  recargarPerfil: () => Promise<void>;
 };
 
 const Ctx = createContext<Contexto | null>(null);
@@ -41,13 +45,17 @@ async function leerPerfil(session: Session): Promise<EstadoSesion> {
   if (!supabase) return { fase: 'sin-sesion' };
   const { data, error } = await supabase
     .from('profesores')
-    .select('id, nombre, email, rol')
+    .select('*')
     .eq('user_id', session.user.id)
     .eq('activo', true)
     .maybeSingle();
   if (error) return { fase: 'error-perfil', session };
   if (!data) return { fase: 'sin-perfil', session };
-  return { fase: 'dentro', session, perfil: data as Perfil };
+  const perfil: Perfil = {
+    id: data.id, nombre: data.nombre, email: data.email, rol: data.rol,
+    gestiona_alumnos: data.rol === 'admin' || data.gestiona_alumnos === true
+  };
+  return { fase: 'dentro', session, perfil };
 }
 
 export function SesionProvider({ children }: { children: ReactNode }) {
@@ -96,7 +104,13 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.updateUser({ password: nueva });
       return error ? mensajeError(error) : null;
     },
-    reintentar: () => { setEstado({ fase: 'cargando' }); setIntento(i => i + 1); }
+    reintentar: () => { setEstado({ fase: 'cargando' }); setIntento(i => i + 1); },
+    // Vuelve a leer el perfil sin pantalla de carga (por ejemplo, tras cambiar el nombre en Ajustes)
+    recargarPerfil: async () => {
+      if (!('session' in estado)) return;
+      const nuevo = await leerPerfil(estado.session);
+      if (nuevo.fase === 'dentro') setEstado(nuevo);
+    }
   };
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;

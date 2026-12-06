@@ -42,11 +42,16 @@ Prevalecen sobre la especificación cuando no coincidan.
 ## Base de datos
 - Migraciones en `supabase/migrations/`, en orden. Se aplican a mano en Supabase → SQL Editor (cada archivo va en una transacción).
 - `..._configuracion_inicial.sql` se genera con `node scripts/generar-semilla.mjs` desde `docs/config_actual.json`; no editarlo a mano. Se puede ejecutar más de una vez.
-- Permisos (RLS): sin sesión no se ve nada. Equipo = fila activa en `profesores` enlazada por `user_id`. Ajustes y grupos: los ve el equipo y solo el administrador los cambia. Alumnos y su asignación a grupos: el equipo solo consulta las fichas; solo el administrador las crea, edita y borra (decisión de Juan Pedro, 06/12/2026). Pase de lista: el equipo. Notas técnicas: el equipo las escribe (se firman solas con el profesor que ha iniciado sesión); cada uno borra las suyas y el administrador, cualquiera.
+- Permisos (RLS): sin sesión no se ve nada. Equipo = fila activa en `profesores` enlazada por `user_id`. Ajustes y grupos: los ve el equipo y solo el administrador los cambia. Alumnos y su asignación a grupos: el equipo solo consulta las fichas; el administrador las crea, edita y borra. Excepción fija para Castro (columna `profesores.gestiona_alumnos`, función `app_priv.gestiona_alumnos()`): da de alta alumnos, edita cualquier ficha y los apunta a grupos, pero no borra nada ni saca a nadie de un grupo; el permiso no se cambia desde la app, solo con una migración (decisiones de Juan Pedro, 06/12/2026). Pase de lista: el equipo. Notas técnicas: el equipo las escribe (se firman solas con el profesor que ha iniciado sesión); cada uno borra las suyas y el administrador, cualquiera.
 - Acceso: email y contraseña, sin registro público. Juan Pedro crea las cuentas en Supabase (Authentication → Users → Add user, con «Auto Confirm User»). Un trigger enlaza cada cuenta con su fila de `profesores` por email (en los dos sentidos). Sin SMTP propio, Supabase solo envía correos a miembros del equipo de Supabase: las contraseñas olvidadas las restablece el administrador.
 - Cuentas actuales: Juan Pedro (admin, su Gmail) y «Profesor de prueba» (rol profesor, su Gmail con +profe), ficticio para pruebas; borrarlo al validar la Fase 1.
+- Protecciones en la base de datos: siempre queda al menos un administrador activo con cuenta (error `AL001`); un profesor con notas o pases de lista firmados no se borra, se da de baja (`AL002`); niveles y profesores con grupos o alumnos no se borran (claves ajenas).
 - Funciones de permisos en el esquema privado `app_priv` (no expuesto en la API).
 - Antes de entregar una migración, probarla en un PostgreSQL local con una imitación de `auth` (roles anon/authenticated y `auth.uid()`).
+
+## Estado de la Fase 1
+- Pasos 0 a 3 terminados y comprobados por Juan Pedro en su móvil (06/12/2026): registro público desactivado en Supabase y cuentas del administrador y del profesor de prueba creadas.
+- Paso 4 (Ajustes): escuela, niveles con indicadores, profesores, periodos y áreas; cada sección se guarda por separado y avisa si sales con cambios sin guardar. Solo el administrador ve la configuración. El cambio de logo desde la app queda para la Fase 2.
 
 ## Orden de trabajo
 Fase 1 (equipo) → Fase 2 (evaluación e informes) → Fase 3 (familias e inscripción) → Fase 4 (mejoras). Detalle en la especificación.

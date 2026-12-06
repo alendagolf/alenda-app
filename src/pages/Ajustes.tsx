@@ -2,6 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { usePerfil, useSesion } from '../lib/sesion';
 import { aplicarTema, leerTema, type Tema } from '../lib/tema';
 import { comprobarConexion, type EstadoConexion } from '../lib/supabase';
+import SeccionEscuela from './ajustes/SeccionEscuela';
+import SeccionNiveles from './ajustes/SeccionNiveles';
+import SeccionProfesores from './ajustes/SeccionProfesores';
+import SeccionPeriodos from './ajustes/SeccionPeriodos';
+import SeccionAreas from './ajustes/SeccionAreas';
 
 const CONEXION: Record<EstadoConexion, [string, string]> = {
   'sin-configurar': ['mute', 'Pendiente de conectar'],
@@ -66,6 +71,9 @@ export default function Ajustes() {
           <dt>Nombre</dt><dd>{perfil.nombre}</dd>
           <dt>Email</dt><dd>{perfil.email}</dd>
           <dt>Rol</dt><dd>{perfil.rol === 'admin' ? 'Administrador' : 'Profesor'}</dd>
+          <dt>Alumnos</dt>
+          <dd>{perfil.rol === 'admin' ? 'Gestión completa'
+            : perfil.gestiona_alumnos ? 'Consulta, alta y edición de fichas' : 'Consulta de fichas'}</dd>
         </dl>
         <CambiarPassword />
         <button className="btn sm ghost" onClick={salir}>Cerrar sesión</button>
@@ -81,15 +89,22 @@ export default function Ajustes() {
         </div>
       </section>
 
-      <section className="card">
-        <h3>Escuela</h3>
-        <p>Nombre, logo, niveles, profesores, periodos de evaluación e importación de alumnos estarán aquí.</p>
-      </section>
+      {perfil.rol === 'admin' && <>
+        <div className="separador">
+          <h2>Configuración de la escuela</h2>
+          <span>Solo la ves y la cambias tú, como administrador. Cada apartado se guarda por separado.</span>
+        </div>
+        <SeccionEscuela />
+        <SeccionNiveles />
+        <SeccionProfesores />
+        <SeccionPeriodos />
+        <SeccionAreas />
+      </>}
 
       <section className="card">
         <h3>Acerca de la app</h3>
         <dl className="datos">
-          <dt>Versión</dt><dd>0.3 · inicio de sesión</dd>
+          <dt>Versión</dt><dd>0.4 · ajustes</dd>
           <dt>Base de datos</dt>
           <dd><span className={`pill ${claseCx}`}>{textoCx}</span></dd>
         </dl>
