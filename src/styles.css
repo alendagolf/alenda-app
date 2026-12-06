@@ -147,3 +147,19 @@ nav.tabs {
   .brand img { height: 34px; max-width: 84px; }
   .brand h1 { font-size: 17px; }
 }
+
+/* Pantallas de acceso */
+.acceso { min-height: 100%; display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+.acceso-caja { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 18px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 24px 20px; }
+.acceso-logo { width: 180px; height: auto; align-self: center; background: #fff; border-radius: 10px; padding: 8px 12px; box-sizing: content-box; }
+.acceso h1 { font-size: 22px; }
+.acceso p { margin: 4px 0 0; }
+.acceso-form { display: flex; flex-direction: column; gap: 14px; }
+.fld { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); font-weight: 600; min-width: 0; }
+.fld .inp { font-weight: 400; }
+.pass { display: flex; gap: 8px; }
+.btn.block { width: 100%; }
+.btn.ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+.error { margin: 0; color: var(--bad); background: var(--bad-soft); border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 600; }
+.ok-msg { margin: 0; color: var(--ok); background: var(--ok-soft); border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 600; }
+.cargando { min-height: 100%; display: grid; place-items: center; color: var(--muted); }

@@ -6,6 +6,9 @@ import Alumnos from './pages/Alumnos';
 import Grupos from './pages/Grupos';
 import Evaluar from './pages/Evaluar';
 import Ajustes from './pages/Ajustes';
+import Entrar from './pages/Entrar';
+import SinAcceso from './pages/SinAcceso';
+import { useSesion } from './lib/sesion';
 
 const PESTANAS = [
   { ruta: '/hoy', nombre: 'Hoy', Icono: IconoHoy },
@@ -16,6 +19,12 @@ const PESTANAS = [
 ];
 
 export default function App() {
+  const sesion = useSesion();
+  if (sesion.fase === 'cargando') return <div className="cargando">Cargando…</div>;
+  if (sesion.fase === 'sin-sesion') return <Entrar />;
+  if (sesion.fase !== 'dentro') return <SinAcceso />;
+  const { perfil } = sesion;
+
   return (
     <div className="app">
       <header className="top">
@@ -23,7 +32,7 @@ export default function App() {
           <img src="/logo-alenda.png" alt="Logo de Alenda Golf" width={110} height={40} />
           <div>
             <h1>Alenda Golf</h1>
-            <div className="sub">Gestión · {fechaCorta(hoyISO())}</div>
+            <div className="sub">{perfil.nombre} · {fechaCorta(hoyISO())}</div>
           </div>
         </div>
         <span className="pill warn" title="Versión de prueba: todavía no guarda datos">Prueba</span>
