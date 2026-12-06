@@ -45,3 +45,9 @@ select v.nombre, v.rol from (values
 where not exists (select 1 from public.profesores p where p.nombre = v.nombre);
 
 commit;
+
+-- Comprobación: niveles, periodos, áreas y profesores cargados
+select 'Niveles' as dato, count(*)::text as cantidad, string_agg(nombre, ', ' order by orden) as detalle from public.niveles
+union all select 'Periodos', count(*)::text, string_agg(nombre, ', ' order by inicio) from public.periodos
+union all select 'Áreas de notas', count(*)::text, string_agg(nombre, ', ' order by orden) from public.areas_notas
+union all select 'Profesores', count(*)::text, string_agg(nombre || ' (' || rol || ')', ', ' order by rol, nombre) from public.profesores;
