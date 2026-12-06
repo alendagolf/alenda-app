@@ -1,12 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { aplicarTema, leerTema, type Tema } from '../lib/tema';
-import { supabaseConfigurado } from '../lib/supabase';
+import { comprobarConexion, type EstadoConexion } from '../lib/supabase';
+
+const CONEXION: Record<EstadoConexion, [string, string]> = {
+  'sin-configurar': ['mute', 'Pendiente de conectar'],
+  comprobando: ['mute', 'Comprobando…'],
+  conectada: ['ok', 'Conectada (UE)'],
+  'clave-no-valida': ['warn', 'Clave no válida'],
+  'sin-respuesta': ['warn', 'Sin respuesta']
+};
 
 const TEMAS: [Tema, string][] = [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']];
 
 export default function Ajustes() {
   const [tema, setTema] = useState<Tema>(leerTema);
   const cambiar = (t: Tema) => { setTema(t); aplicarTema(t); };
+  const [conexion, setConexion] = useState<EstadoConexion>('comprobando');
+  useEffect(() => {
+    let vivo = true;
+    comprobarConexion().then(e => { if (vivo) setConexion(e); });
+    return () => { vivo = false; };
+  }, []);
+  const [claseCx, textoCx] = CONEXION[conexion];
 
   return (
     <div className="vista">
@@ -30,9 +45,9 @@ export default function Ajustes() {
       <section className="card">
         <h3>Acerca de la app</h3>
         <dl className="datos">
-          <dt>Versión</dt><dd>0.1 · esqueleto</dd>
+          <dt>Versión</dt><dd>0.2 · base de datos</dd>
           <dt>Base de datos</dt>
-          <dd>{supabaseConfigurado ? <span className="pill ok">Conectada (UE)</span> : <span className="pill mute">Pendiente de conectar</span>}</dd>
+          <dd><span className={`pill ${claseCx}`}>{textoCx}</span></dd>
         </dl>
       </section>
     </div>
