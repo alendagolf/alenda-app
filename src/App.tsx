@@ -3,6 +3,7 @@ import { IconoAjustes, IconoAlumnos, IconoEvaluar, IconoGrupos, IconoHoy } from 
 import { fechaCorta, hoyISO } from './lib/fechas';
 import Hoy from './pages/Hoy';
 import Alumnos from './pages/Alumnos';
+import FichaAlumno from './pages/FichaAlumno';
 import Grupos from './pages/Grupos';
 import Evaluar from './pages/Evaluar';
 import Ajustes from './pages/Ajustes';
@@ -52,6 +53,7 @@ function Dentro() {
           <Route path="/" element={<Navigate to="/hoy" replace />} />
           <Route path="/hoy" element={<Hoy />} />
           <Route path="/alumnos" element={<Alumnos />} />
+          <Route path="/alumnos/:id" element={<FichaAlumno />} />
           <Route path="/grupos" element={<Grupos />} />
           <Route path="/evaluar" element={<Evaluar />} />
           <Route path="/ajustes" element={<Ajustes />} />

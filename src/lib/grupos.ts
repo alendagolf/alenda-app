@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { mensajeErrorBD } from './errores';
-import { DIAS } from './fechas';
+import { DIAS, DIAS_C } from './fechas';
 
 export type Nivel = { id: string; nombre: string; color: string; orden: number };
 export type ProfesorBreve = { id: string; nombre: string; activo: boolean };
@@ -9,7 +9,11 @@ export type Grupo = {
   id: string; dia_semana: number; hora_inicio: string; hora_fin: string;
   nivel_id: string; profesor_id: string | null; aforo: number;
 };
-export type AlumnoBreve = { id: string; nombre: string; apellidos: string; nivel_id: string | null; estado: 'activo' | 'espera' | 'baja' };
+export type EstadoAlumno = 'activo' | 'espera' | 'baja';
+export type AlumnoBreve = {
+  id: string; nombre: string; apellidos: string; nivel_id: string | null; estado: EstadoAlumno;
+  tutor: string; ejemplo: boolean;
+};
 
 export type DatosGrupos = {
   niveles: Nivel[]; profesores: ProfesorBreve[]; grupos: Grupo[]; alumnos: AlumnoBreve[];
@@ -27,6 +31,19 @@ export const ordenGrupos = (a: Grupo, b: Grupo) =>
   a.dia_semana - b.dia_semana || a.hora_inicio.localeCompare(b.hora_inicio) || a.hora_fin.localeCompare(b.hora_fin);
 
 export const etiquetaGrupo = (g: Grupo) => `${DIAS[g.dia_semana]} ${hora(g.hora_inicio)}`;
+
+/** «Sáb 10:00» */
+export const etiquetaCorta = (g: Grupo) => `${DIAS_C[g.dia_semana]} ${hora(g.hora_inicio)}`;
+
+/** Grupos a los que está apuntado un alumno, en orden de la semana. */
+export function gruposDe(d: DatosGrupos, alumnoId: string): Grupo[] {
+  const ids = new Set(d.asignaciones.filter(x => x.alumno_id === alumnoId).map(x => x.grupo_id));
+  return d.grupos.filter(g => ids.has(g.id));
+}
+
+/** Iniciales para el círculo del alumno: «LM» */
+export const iniciales = (a: Pick<AlumnoBreve, 'nombre' | 'apellidos'>) =>
+  ((a.nombre.trim()[0] ?? '') + (a.apellidos.trim()[0] ?? '')).toUpperCase();
 
 /** «4,5 h» */
 export const formatoHoras = (min: number) => `${(min / 60).toLocaleString('es-ES', { maximumFractionDigits: 1 })} h`;
@@ -54,14 +71,18 @@ export function useDatosGrupos() {
       supabase.from('niveles').select('id, nombre, color, orden').order('orden'),
       supabase.from('profesores').select('id, nombre, activo').order('nombre'),
       supabase.from('grupos').select('id, dia_semana, hora_inicio, hora_fin, nivel_id, profesor_id, aforo'),
-      supabase.from('alumnos').select('id, nombre, apellidos, nivel_id, estado'),
+      supabase.from('alumnos').select('*'),
       supabase.from('alumno_grupo').select('alumno_id, grupo_id')
     ]);
     const fallo = [n, p, g, a, ag].find(r => r.error);
     if (fallo) { setError(mensajeErrorBD(fallo.error)); return; }
     setDatos({
       niveles: n.data as Nivel[], profesores: p.data as ProfesorBreve[],
-      grupos: (g.data as Grupo[]).sort(ordenGrupos), alumnos: a.data as AlumnoBreve[],
+      grupos: (g.data as Grupo[]).sort(ordenGrupos),
+      alumnos: (a.data as AlumnoBreve[]).map(x => ({
+        id: x.id, nombre: x.nombre, apellidos: x.apellidos, nivel_id: x.nivel_id, estado: x.estado,
+        tutor: x.tutor ?? '', ejemplo: x.ejemplo === true
+      })),
       asignaciones: ag.data as DatosGrupos['asignaciones']
     });
   }, []);
