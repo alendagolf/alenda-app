@@ -33,5 +33,18 @@ Prevalecen sobre la especificación cuando no coincidan.
 ## Plan de la Fase 1 (aprobado)
 0 Cuentas · 1 Esqueleto con diseño Alenda y PWA publicada · 2 Base de datos con permisos por rol y carga de `config_actual.json` · 3 Inicio de sesión · 4 Ajustes · 5 Grupos y horario semanal · 6 Alumnos y ficha · 7 Hoy, pase de lista y notas técnicas · 8 Importación/exportación Excel con columna Grupo · 9 Registro básico de cambios y prueba de los criterios de aceptación.
 
+## Infraestructura (cuentas creadas el 06/12/2026)
+- GitHub: `alendagolf/alenda-app` (privado), rama `main`.
+- Supabase: organización «Alenda Golf» (Free), proyecto `alenda-app`, región West EU (París, eu-west-3), referencia `jqjowjwnscgyodjxpfss`. RLS automático activado en tablas nuevas; sin acceso automático de la API a tablas nuevas (se concede en cada migración).
+- Netlify: proyecto `alenda-app` → https://alenda-app.netlify.app, publica automáticamente cada cambio en `main` (configuración en `netlify.toml`).
+- La red de las sesiones de Claude no llega a `*.netlify.app` ni a la API de Supabase: Juan Pedro comprueba en su móvil y aplica el SQL a mano.
+
+## Base de datos
+- Migraciones en `supabase/migrations/`, en orden. Se aplican a mano en Supabase → SQL Editor (cada archivo va en una transacción).
+- `..._configuracion_inicial.sql` se genera con `node scripts/generar-semilla.mjs` desde `docs/config_actual.json`; no editarlo a mano. Se puede ejecutar más de una vez.
+- Permisos (RLS): sin sesión no se ve nada. Equipo = fila activa en `profesores` enlazada por `user_id`. Ajustes y grupos: los ve el equipo y solo el administrador los cambia. Alumnos: el equipo los ve, crea y edita; solo el administrador los borra. Pase de lista: el equipo. Notas técnicas: el equipo las escribe (se firman solas con el profesor que ha iniciado sesión); cada uno borra las suyas y el administrador, cualquiera.
+- Funciones de permisos en el esquema privado `app_priv` (no expuesto en la API).
+- Antes de entregar una migración, probarla en un PostgreSQL local con una imitación de `auth` (roles anon/authenticated y `auth.uid()`).
+
 ## Orden de trabajo
 Fase 1 (equipo) → Fase 2 (evaluación e informes) → Fase 3 (familias e inscripción) → Fase 4 (mejoras). Detalle en la especificación.
