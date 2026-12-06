@@ -1,0 +1,135 @@
+{
+  "escuela": {
+    "nombre": "Alenda Golf",
+    "aforo_defecto": 6
+  },
+  "niveles": [
+    {
+      "orden": 1,
+      "color": "#5E9E5B",
+      "id": "ini",
+      "nombre": "Iniciación",
+      "indicadores": [
+        "Agarre, postura y alineación",
+        "Putt: dirección y distancia en putts cortos",
+        "Chip y approach: contacto con la bola",
+        "Swing completo: equilibrio y final",
+        "Seguridad y normas en el campo de prácticas",
+        "Actitud, atención y esfuerzo"
+      ]
+    },
+    {
+      "orden": 2,
+      "color": "#3A86B4",
+      "id": "bas",
+      "nombre": "Intermedio",
+      "indicadores": [
+        "Rutina de preparación: agarre, postura y alineación",
+        "Swing completo: contacto con hierros y maderas",
+        "Juego corto: chip, pitch y salida de bunker",
+        "Putt: control de la velocidad y lectura de la caída",
+        "Reglas y etiqueta en el campo",
+        "Actitud, autonomía y compromiso"
+      ]
+    },
+    {
+      "orden": 3,
+      "color": "#C29A1F",
+      "id": "int",
+      "nombre": "Avanzado",
+      "indicadores": [
+        "Consistencia de contacto y dirección con hierros",
+        "Golpe de salida: dirección y distancia",
+        "Juego corto: control de distancias y recuperaciones",
+        "Putt: rendimiento de 1 a 3 metros",
+        "Rutina pre-golpe y gestión del recorrido",
+        "Actitud, autonomía y compromiso"
+      ]
+    },
+    {
+      "orden": 4,
+      "color": "#CF6436",
+      "id": "ava",
+      "nombre": "Competición",
+      "indicadores": [
+        "Golpe largo: dispersión y control de la trayectoria",
+        "Wedges: control de distancias",
+        "Juego corto: up & down y bunker",
+        "Putt: embocados de 1 a 3 m y control de la velocidad",
+        "Estrategia y gestión del riesgo en el campo",
+        "Preparación mental y rutina de competición",
+        "Condición física y prevención"
+      ]
+    },
+    {
+      "orden": 5,
+      "color": "#7A50B0",
+      "id": "com",
+      "nombre": "Competición plus",
+      "indicadores": [
+        "Golpe largo: dispersión, distancia y forma de golpe",
+        "Wedges: precisión a distancias objetivo",
+        "Juego corto: up & down bajo presión",
+        "Putt: rendimiento y control de la velocidad bajo presión",
+        "Estrategia de competición y análisis de estadísticas",
+        "Preparación mental: control emocional y foco",
+        "Condición física y prevención de lesiones"
+      ]
+    }
+  ],
+  "periodos": [
+    {
+      "id": "2026-27-T1",
+      "nombre": "1.er trimestre 2026-27",
+      "inicio": "2026-09-01",
+      "fin": "2026-12-22"
+    },
+    {
+      "id": "2026-27-T2",
+      "nombre": "2.º trimestre 2026-27",
+      "inicio": "2027-01-07",
+      "fin": "2027-03-26"
+    },
+    {
+      "id": "2026-27-T3",
+      "nombre": "3.er trimestre 2026-27",
+      "inicio": "2027-04-05",
+      "fin": "2027-06-30"
+    }
+  ],
+  "escala_evaluacion": {
+    "1": "En inicio",
+    "2": "En progreso",
+    "3": "Conseguido",
+    "4": "Destacado"
+  },
+  "areas_notas": [
+    "Swing completo",
+    "Juego corto",
+    "Putt",
+    "Juego en el campo",
+    "Físico y mental"
+  ],
+  "profesores": [
+    {
+      "id": "p1",
+      "nombre": "Juan Pedro",
+      "rol": "admin"
+    },
+    {
+      "id": "p2",
+      "nombre": "Castro",
+      "rol": "profesor"
+    },
+    {
+      "id": "p3",
+      "nombre": "Gustavo",
+      "rol": "profesor"
+    },
+    {
+      "id": "p4",
+      "nombre": "Kirstie",
+      "rol": "profesor"
+    }
+  ]
+}

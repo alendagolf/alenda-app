@@ -1,0 +1,30 @@
+# Dependencias
+node_modules/
+
+# Compilaciones
+dist/
+build/
+.next/
+out/
+
+# Variables de entorno y claves (nunca se suben)
+.env
+.env.*
+!.env.example
+
+# Netlify y Supabase (archivos locales)
+.netlify/
+supabase/.temp/
+supabase/.branches/
+
+# Registros y cachés
+*.log
+npm-debug.log*
+.cache/
+coverage/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
