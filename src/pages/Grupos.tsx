@@ -2,20 +2,23 @@ import { useState, type CSSProperties } from 'react';
 import { DIAS, DIAS_C, diaSemana, hoyISO } from '../lib/fechas';
 import { usePerfil } from '../lib/sesion';
 import {
-  alumnosDe, duracionMin, formatoHoras, hora, useDatosGrupos, type DatosGrupos, type Grupo
+  alumnosDe, duracionMin, formatoHoras, hora, nombreBloque, profesorDe, useDatosGrupos, type DatosGrupos, type Grupo
 } from '../lib/grupos';
 import HojaGrupo from '../components/HojaGrupo';
+import Parejas from '../components/Parejas';
 
 const estiloNivel = (color?: string) => ({ ['--lv' as string]: color ?? 'var(--accent)' }) as CSSProperties;
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
+/** Profesor de esta semana (en las parejas de rotación, el que le toca esta semana). */
 function nombreProfesor(d: DatosGrupos, g: Grupo) {
-  const p = d.profesores.find(x => x.id === g.profesor_id);
-  return { texto: p ? p.nombre : 'Sin profesor fijo (rotación)', deBaja: !!p && !p.activo };
+  const p = d.profesores.find(x => x.id === profesorDe(d, g, hoyISO()));
+  if (g.pareja_id) return { texto: `${p?.nombre ?? '—'} esta semana`, deBaja: !!p && !p.activo, pareja: true };
+  return { texto: p ? p.nombre : 'Sin profesor fijo (rotación)', deBaja: !!p && !p.activo, pareja: false };
 }
 
 /** Tarjeta de un grupo en la vista «Por día». */
-function TarjetaGrupo({ d, g, onAbrir }: { d: DatosGrupos; g: Grupo; onAbrir: () => void }) {
+function TarjetaGrupo({ d, g, onAbrir, esAdmin }: { d: DatosGrupos; g: Grupo; onAbrir: () => void; esAdmin: boolean }) {
   const n = d.niveles.find(x => x.id === g.nivel_id);
   const { activos } = alumnosDe(d, g.id);
   const prof = nombreProfesor(d, g);
@@ -25,8 +28,9 @@ function TarjetaGrupo({ d, g, onAbrir }: { d: DatosGrupos; g: Grupo; onAbrir: ()
     <button className="gcard" style={estiloNivel(n?.color)} onClick={onAbrir}>
       <div className="t"><b>{hora(g.hora_inicio)}</b><span>{hora(g.hora_fin)}</span></div>
       <div className="m">
-        <b>{n?.nombre ?? 'Sin nivel'}</b>
-        <span>{prof.texto}{prof.deBaja && <span className="pill warn">Profesor de baja</span>}</span>
+        <b>{nombreBloque(d, g)}</b>
+        <span>{prof.texto}{prof.pareja && <span className="pill mute">Rotación semanal</span>}{prof.deBaja && <span className="pill warn">Profesor de baja</span>}
+          {esAdmin && !g.publico && <span className="pill warn">Indica niños o adultos</span>}</span>
         <div className="bar"><i style={{ width: `${Math.min(100, Math.round((activos.length / g.aforo) * 100))}%` }} /></div>
         <div className="names">{activos.length ? nombres : 'Sin alumnos apuntados'}</div>
       </div>
@@ -56,9 +60,12 @@ export default function Grupos() {
   if (!datos) return <div className="vista"><p className="muted">Cargando grupos…</p></div>;
 
   // Cada profesor ve primero sus grupos en el horario; el administrador, toda la escuela
-  const tieneGrupos = datos.grupos.some(g => g.profesor_id === perfil.id);
+  // Las parejas de rotación cuentan con el profesor que les toca esta semana
+  const hoy = hoyISO();
+  const de = (g: Grupo) => profesorDe(datos, g, hoy);
+  const tieneGrupos = datos.grupos.some(g => de(g) === perfil.id);
   const prof = filtro ?? (!esAdmin && tieneGrupos ? perfil.id : '');
-  const profesoresFiltro = datos.profesores.filter(p => p.activo || datos.grupos.some(g => g.profesor_id === p.id));
+  const profesoresFiltro = datos.profesores.filter(p => p.activo || datos.grupos.some(g => de(g) === p.id));
 
   const botonNuevo = esAdmin && <button className="btn sm" onClick={() => setHoja({ id: null })}>+ Nuevo grupo</button>;
   const abrir = (g: Grupo) => setHoja({ id: g.id });
@@ -73,21 +80,21 @@ export default function Grupos() {
         {botonNuevo}
       </div>
       {gs.length
-        ? <div className="lista-grupos">{gs.map(g => <TarjetaGrupo key={g.id} d={datos} g={g} onAbrir={() => abrir(g)} />)}</div>
+        ? <div className="lista-grupos">{gs.map(g => <TarjetaGrupo key={g.id} d={datos} g={g} esAdmin={esAdmin} onAbrir={() => abrir(g)} />)}</div>
         : <div className="empty"><b>No hay grupos el {DIAS[dia].toLowerCase()}</b>
             {esAdmin ? 'Pulsa «+ Nuevo grupo» para crear el primero.' : 'Cuando el administrador cree grupos para este día, aparecerán aquí.'}</div>}
     </>;
   } else {
-    const gs = datos.grupos.filter(g => !prof || g.profesor_id === prof);
+    const gs = datos.grupos.filter(g => !prof || de(g) === prof);
     const minutos = gs.reduce((t, g) => t + duracionMin(g), 0);
     const dias = [1, 2, 3, 4, 5, 6, 7].filter(d => gs.some(g => g.dia_semana === d));
-    const resumen = [...profesoresFiltro.map(p => ({ id: p.id, nombre: p.nombre, gs: datos.grupos.filter(g => g.profesor_id === p.id) })),
-      { id: 'rot', nombre: 'Sin profesor fijo (rotación)', gs: datos.grupos.filter(g => !g.profesor_id) }].filter(r => r.gs.length);
+    const resumen = [...profesoresFiltro.map(p => ({ id: p.id, nombre: p.nombre, gs: datos.grupos.filter(g => de(g) === p.id) })),
+      { id: 'rot', nombre: 'Sin profesor fijo (rotación)', gs: datos.grupos.filter(g => !de(g)) }].filter(r => r.gs.length);
     contenido = <>
       <div className="sec-t">
         <div>
           <h2>{prof ? datos.profesores.find(p => p.id === prof)?.nombre : 'Toda la escuela'}</h2>
-          <span className="sm muted num">{plural(gs.length, 'grupo', 'grupos')} · {formatoHoras(minutos)} a la semana</span>
+          <span className="sm muted num">{plural(gs.length, 'grupo', 'grupos')} · {formatoHoras(minutos)} {datos.parejas.length ? 'esta semana' : 'a la semana'}</span>
         </div>
         {botonNuevo}
       </div>
@@ -118,7 +125,7 @@ export default function Grupos() {
                 return (
                   <button className="hb" key={g.id} style={estiloNivel(n?.color)} onClick={() => abrir(g)}>
                     <b className="num">{hora(g.hora_inicio)}–{hora(g.hora_fin)}</b>
-                    <span className="lvn">{n?.nombre ?? 'Sin nivel'}</span>
+                    <span className="lvn">{nombreBloque(datos, g)}</span>
                     <span>{p.deBaja ? `${p.texto} (de baja)` : p.texto} · {alumnosDe(datos, g.id).activos.length}/{g.aforo}</span>
                   </button>
                 );
@@ -127,6 +134,7 @@ export default function Grupos() {
           ))}
         </div>
       </>}
+      <Parejas datos={datos} onCambiado={recargar} />
     </>;
   }
 

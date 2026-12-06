@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { mensajeErrorBD } from './errores';
-import { DIAS, DIAS_C } from './fechas';
+import { DIAS, DIAS_C, diasEntre, lunesDe } from './fechas';
 
 export type Nivel = { id: string; nombre: string; color: string; orden: number };
 export type ProfesorBreve = { id: string; nombre: string; activo: boolean };
+export type Publico = 'adultos' | 'ninos';
+export const PUBLICOS: Record<Publico, string> = { ninos: 'Niños', adultos: 'Adultos' };
 export type Grupo = {
   id: string; dia_semana: number; hora_inicio: string; hora_fin: string;
   nivel_id: string; profesor_id: string | null; aforo: number;
+  publico: Publico | null; pareja_id: string | null; pareja_lado: 1 | 2 | null;
 };
+/** Dos grupos a la misma hora cuyos profesores se intercambian cada semana. */
+export type Pareja = { id: string; profesor_1: string; profesor_2: string; semana_referencia: string };
 export type EstadoAlumno = 'activo' | 'espera' | 'baja';
 export type AlumnoBreve = {
   id: string; nombre: string; apellidos: string; nivel_id: string | null; estado: EstadoAlumno;
@@ -18,6 +23,7 @@ export type AlumnoBreve = {
 export type DatosGrupos = {
   niveles: Nivel[]; profesores: ProfesorBreve[]; grupos: Grupo[]; alumnos: AlumnoBreve[];
   asignaciones: { alumno_id: string; grupo_id: string }[];
+  parejas: Pareja[];
 };
 
 /** «10:00:00» → «10:00» */
@@ -31,6 +37,26 @@ export const ordenGrupos = (a: Grupo, b: Grupo) =>
   a.dia_semana - b.dia_semana || a.hora_inicio.localeCompare(b.hora_inicio) || a.hora_fin.localeCompare(b.hora_fin);
 
 export const etiquetaGrupo = (g: Grupo) => `${DIAS[g.dia_semana]} ${hora(g.hora_inicio)}`;
+
+/** «Iniciación · Niños» */
+export function nombreBloque(d: Pick<DatosGrupos, 'niveles'>, g: Grupo) {
+  const n = d.niveles.find(x => x.id === g.nivel_id)?.nombre ?? 'Sin nivel';
+  return g.publico ? `${n} · ${PUBLICOS[g.publico]}` : n;
+}
+
+/** Profesor que da un grupo en una fecha: el fijo o, si el grupo está en una pareja, el que le toca esa semana. */
+export function profesorDe(d: Pick<DatosGrupos, 'parejas'>, g: Grupo, fecha: string): string | null {
+  if (!g.pareja_id || !g.pareja_lado) return g.profesor_id;
+  const p = d.parejas.find(x => x.id === g.pareja_id);
+  if (!p) return null;
+  const semanas = Math.round(diasEntre(p.semana_referencia, lunesDe(fecha)) / 7);
+  const igual = semanas % 2 === 0;   // semanas pares: como en la semana de referencia
+  return (g.pareja_lado === 1) === igual ? p.profesor_1 : p.profesor_2;
+}
+
+/** El otro grupo de la pareja. */
+export const companeroDe = (d: DatosGrupos, g: Grupo) =>
+  g.pareja_id ? d.grupos.find(x => x.pareja_id === g.pareja_id && x.id !== g.id) ?? null : null;
 
 /** «Sáb 10:00» */
 export const etiquetaCorta = (g: Grupo) => `${DIAS_C[g.dia_semana]} ${hora(g.hora_inicio)}`;
@@ -67,23 +93,29 @@ export function useDatosGrupos() {
   const recargar = useCallback(async () => {
     if (!supabase) return;
     setError(null);
-    const [n, p, g, a, ag] = await Promise.all([
+    const [n, p, g, a, ag, pr] = await Promise.all([
       supabase.from('niveles').select('id, nombre, color, orden').order('orden'),
       supabase.from('profesores').select('id, nombre, activo').order('nombre'),
-      supabase.from('grupos').select('id, dia_semana, hora_inicio, hora_fin, nivel_id, profesor_id, aforo'),
+      supabase.from('grupos').select('*'),
       supabase.from('alumnos').select('*'),
-      supabase.from('alumno_grupo').select('alumno_id, grupo_id')
+      supabase.from('alumno_grupo').select('alumno_id, grupo_id'),
+      supabase.from('parejas_rotacion').select('id, profesor_1, profesor_2, semana_referencia')
     ]);
     const fallo = [n, p, g, a, ag].find(r => r.error);
     if (fallo) { setError(mensajeErrorBD(fallo.error)); return; }
     setDatos({
       niveles: n.data as Nivel[], profesores: p.data as ProfesorBreve[],
-      grupos: (g.data as Grupo[]).sort(ordenGrupos),
+      grupos: (g.data as Grupo[]).map(x => ({
+        id: x.id, dia_semana: x.dia_semana, hora_inicio: x.hora_inicio, hora_fin: x.hora_fin, nivel_id: x.nivel_id,
+        profesor_id: x.profesor_id, aforo: x.aforo, publico: x.publico ?? null, pareja_id: x.pareja_id ?? null, pareja_lado: x.pareja_lado ?? null
+      })).sort(ordenGrupos),
       alumnos: (a.data as AlumnoBreve[]).map(x => ({
         id: x.id, nombre: x.nombre, apellidos: x.apellidos, nivel_id: x.nivel_id, estado: x.estado,
         tutor: x.tutor ?? '', telefono: x.telefono ?? '', ejemplo: x.ejemplo === true
       })),
-      asignaciones: ag.data as DatosGrupos['asignaciones']
+      asignaciones: ag.data as DatosGrupos['asignaciones'],
+      // Si todavía no se ha aplicado la migración de rotaciones, se sigue sin parejas
+      parejas: pr.error ? [] : pr.data as Pareja[]
     });
   }, []);
 

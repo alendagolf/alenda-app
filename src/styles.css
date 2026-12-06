@@ -357,3 +357,13 @@ textarea.inp { resize: vertical; line-height: 1.45; font-size: 15px; }
 }
 :root[data-theme="dark"] .pm[aria-pressed="true"] { color: #0B1410; }
 @media (max-width: 360px) { .pm { width: 38px; height: 40px; } .mini.lapiz { width: 34px; } }
+
+/* Rotaciones (paso 5b.1) */
+.pareja-info { margin: 0; font-size: 14px; font-weight: 400; color: var(--ink); background: var(--accent-soft); border-radius: 10px; padding: 9px 12px; }
+.parejas .sec-t h3 { font-size: 16px; }
+.pareja { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+.pareja ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pareja li { display: flex; align-items: flex-start; gap: 6px; font-size: 14.5px; }
+.pareja li .punto { margin-top: 6px; flex: none; }
+.pareja .botones-nota { justify-content: flex-start; }
+.pareja .btn.peligro { align-self: auto; }

@@ -1,16 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { mensajeErrorBD } from '../lib/errores';
-import { DIAS } from '../lib/fechas';
+import { DIAS, hoyISO, sumarDias } from '../lib/fechas';
 import { usePerfil } from '../lib/sesion';
 import { useEscuela } from '../lib/escuela';
 import { confirmarSalida, useCambiosPendientes } from '../lib/cambiosPendientes';
 import {
-  alumnosDe, etiquetaGrupo, hora, nombreAlumno, ordenAlumnos, seSolapan, type DatosGrupos, type Grupo
+  PUBLICOS, alumnosDe, companeroDe, etiquetaGrupo, hora, nombreAlumno, nombreBloque, ordenAlumnos, profesorDe, seSolapan,
+  type DatosGrupos, type Grupo, type Publico
 } from '../lib/grupos';
 import { IconoQuitar } from './Iconos';
 
-type Form = { dia: string; inicio: string; fin: string; nivel_id: string; profesor_id: string; aforo: string };
+type Form = { dia: string; inicio: string; fin: string; nivel_id: string; publico: Publico | ''; profesor_id: string; aforo: string };
 
 const ESTADO: Record<string, string> = { espera: 'Lista de espera', baja: 'Baja' };
 
@@ -26,9 +27,10 @@ export default function HojaGrupo({ datos, grupoId, diaInicial, onCerrar, onCamb
   const grupo = id ? datos.grupos.find(g => g.id === id) ?? null : null;
 
   const desdeGrupo = (g: Grupo | null): Form => g
-    ? { dia: String(g.dia_semana), inicio: hora(g.hora_inicio), fin: hora(g.hora_fin), nivel_id: g.nivel_id, profesor_id: g.profesor_id ?? '', aforo: String(g.aforo) }
+    ? { dia: String(g.dia_semana), inicio: hora(g.hora_inicio), fin: hora(g.hora_fin), nivel_id: g.nivel_id, publico: g.publico ?? '',
+        profesor_id: g.profesor_id ?? '', aforo: String(g.aforo) }
     : { dia: String(diaInicial), inicio: diaInicial >= 6 ? '10:00' : '17:00', fin: diaInicial >= 6 ? '11:00' : '18:00',
-        nivel_id: datos.niveles[0]?.id ?? '', profesor_id: '', aforo: String(escuela.aforo_defecto) };
+        nivel_id: datos.niveles[0]?.id ?? '', publico: '', profesor_id: '', aforo: String(escuela.aforo_defecto) };
   const [guardado, setGuardado] = useState<Form>(() => desdeGrupo(grupo));
   const [form, setForm] = useState<Form>(guardado);
   const [ocupado, setOcupado] = useState(false);
@@ -53,11 +55,17 @@ export default function HojaGrupo({ datos, grupoId, diaInicial, onCerrar, onCamb
     if (!form.inicio || !form.fin) return setMensaje({ ok: false, texto: 'Indica la hora de inicio y de fin.' });
     if (form.fin <= form.inicio) return setMensaje({ ok: false, texto: 'La hora de fin tiene que ser posterior a la de inicio.' });
     if (!form.nivel_id) return setMensaje({ ok: false, texto: 'Elige el nivel del grupo.' });
+    if (!form.publico) return setMensaje({ ok: false, texto: 'Indica si el grupo es de niños o de adultos.' });
+    if (grupo?.pareja_id && (dia !== grupo.dia_semana || form.inicio !== hora(grupo.hora_inicio) || form.fin !== hora(grupo.hora_fin)))
+      return setMensaje({ ok: false, texto: 'Este grupo está en una pareja de rotación: para cambiar el día o la hora, deshaz antes la pareja en Grupos → Horario semanal.' });
     if (!Number.isInteger(aforo) || aforo < 1 || aforo > 40) return setMensaje({ ok: false, texto: 'El aforo tiene que ser un número entre 1 y 40.' });
     if (aforo < activos.length) return setMensaje({ ok: false, texto: `El grupo ya tiene ${activos.length} alumnos activos: el aforo no puede ser menor.` });
-    const nuevo = { dia_semana: dia, hora_inicio: form.inicio, hora_fin: form.fin, nivel_id: form.nivel_id, profesor_id: form.profesor_id || null, aforo };
+    const nuevo = { dia_semana: dia, hora_inicio: form.inicio, hora_fin: form.fin, nivel_id: form.nivel_id, publico: form.publico,
+      profesor_id: grupo?.pareja_id ? null : form.profesor_id || null, aforo };
     if (nuevo.profesor_id) {
-      const choque = datos.grupos.find(g => g.id !== id && g.profesor_id === nuevo.profesor_id && g.dia_semana === dia && seSolapan(g, nuevo));
+      // También cuentan los grupos en pareja de rotación: los dos profesores de la pareja están ocupados a esa hora
+      const ocupa = (g: Grupo) => { const pa = datos.parejas.find(x => x.id === g.pareja_id); return pa ? [pa.profesor_1, pa.profesor_2] : [g.profesor_id]; };
+      const choque = datos.grupos.find(g => g.id !== id && ocupa(g).includes(nuevo.profesor_id) && g.dia_semana === dia && seSolapan(g, nuevo));
       if (choque && !window.confirm(`${profe(nuevo.profesor_id)?.nombre} ya tiene el grupo del ${DIAS[dia].toLowerCase()} de ${hora(choque.hora_inicio)} a ${hora(choque.hora_fin)}, que coincide en horario. ¿Guardar de todas formas?`)) return;
     }
     setOcupado(true); setMensaje(null);
@@ -111,6 +119,15 @@ export default function HojaGrupo({ datos, grupoId, diaInicial, onCerrar, onCamb
   const puedeApuntar = perfil.gestiona_alumnos;
   const profesoresElegibles = datos.profesores.filter(p => p.activo || p.id === form.profesor_id);
 
+  const companero = grupo ? companeroDe(datos, grupo) : null;
+  const hoy = hoyISO();
+  const infoPareja = grupo?.pareja_id && (
+    <div className="pareja-info">
+      <b>Rotación semanal</b> con el grupo de {companero ? nombreBloque(datos, companero) : 'otro grupo'} a la misma hora.
+      <br />Esta semana: <b>{profe(profesorDe(datos, grupo, hoy))?.nombre ?? '—'}</b> · la que viene: <b>{profe(profesorDe(datos, grupo, sumarDias(hoy, 7)))?.nombre ?? '—'}</b>
+    </div>
+  );
+
   const titulo = grupo ? `${DIAS[grupo.dia_semana]} ${hora(grupo.hora_inicio)}–${hora(grupo.hora_fin)}` : 'Nuevo grupo';
   const n = nivel(grupo?.nivel_id ?? form.nivel_id);
 
@@ -130,11 +147,19 @@ export default function HojaGrupo({ datos, grupoId, diaInicial, onCerrar, onCamb
           <select className="inp" value={form.nivel_id} onChange={e => cambiar({ nivel_id: e.target.value })}>
             {datos.niveles.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
           </select></label>
-        <label className="fld"><span>Profesor</span>
-          <select className="inp" value={form.profesor_id} onChange={e => cambiar({ profesor_id: e.target.value })}>
-            <option value="">Sin profesor fijo (rotación)</option>
-            {profesoresElegibles.map(p => <option key={p.id} value={p.id}>{p.nombre}{p.activo ? '' : ' (de baja)'}</option>)}
-          </select></label>
+        <div className="fld"><span>Público</span>
+          <div className="seg" role="group" aria-label="Público">
+            {(['ninos', 'adultos'] as const).map(x => (
+              <button key={x} type="button" className="segbtn" aria-pressed={form.publico === x} onClick={() => cambiar({ publico: x })}>{PUBLICOS[x]}</button>
+            ))}
+          </div></div>
+        {grupo?.pareja_id ? <div className="fld"><span>Profesor</span>{infoPareja}</div> : (
+          <label className="fld"><span>Profesor</span>
+            <select className="inp" value={form.profesor_id} onChange={e => cambiar({ profesor_id: e.target.value })}>
+              <option value="">Sin profesor fijo (rotación)</option>
+              {profesoresElegibles.map(p => <option key={p.id} value={p.id}>{p.nombre}{p.activo ? '' : ' (de baja)'}</option>)}
+            </select></label>
+        )}
         <label className="fld"><span>Aforo (máximo de alumnos)</span>
           <input className="inp corto" type="number" inputMode="numeric" min={1} max={40} value={form.aforo} onChange={e => cambiar({ aforo: e.target.value })} /></label>
       </div>
@@ -144,7 +169,8 @@ export default function HojaGrupo({ datos, grupoId, diaInicial, onCerrar, onCamb
     cuerpo = (
       <dl className="datos">
         <dt>Nivel</dt><dd>{n?.nombre ?? 'Sin nivel'}</dd>
-        <dt>Profesor</dt><dd>{p ? `${p.nombre}${p.activo ? '' : ' (de baja)'}` : 'Sin profesor fijo (rotación)'}</dd>
+        <dt>Público</dt><dd>{grupo.publico ? PUBLICOS[grupo.publico] : 'Sin indicar'}</dd>
+        <dt>Profesor</dt><dd>{grupo.pareja_id ? infoPareja : p ? `${p.nombre}${p.activo ? '' : ' (de baja)'}` : 'Sin profesor fijo (rotación)'}</dd>
         <dt>Aforo</dt><dd>{grupo.aforo} alumnos</dd>
       </dl>
     );
@@ -157,7 +183,7 @@ export default function HojaGrupo({ datos, grupoId, diaInicial, onCerrar, onCamb
           <div>
             <div className="antetitulo">{grupo ? 'Grupo' : 'Crear grupo'}</div>
             <h2 id="hoja-titulo">{titulo}</h2>
-            {grupo && n && <div className="sm muted">{n.nombre}</div>}
+            {grupo && <div className="sm muted">{nombreBloque(datos, grupo)}</div>}
           </div>
           <button className="iconbtn" onClick={cerrar} aria-label="Cerrar"><IconoQuitar /></button>
         </div>

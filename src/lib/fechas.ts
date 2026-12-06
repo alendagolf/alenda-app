@@ -23,6 +23,12 @@ export function diaSemana(iso: string): number {
   return ((aFecha(iso).getUTCDay() + 6) % 7) + 1;
 }
 
+/** Lunes de la semana de una fecha. */
+export const lunesDe = (iso: string) => sumarDias(iso, 1 - diaSemana(iso));
+
+/** Días que hay de una fecha a otra (negativo si la segunda es anterior). */
+export const diasEntre = (desde: string, hasta: string) => Math.round((aFecha(hasta).getTime() - aFecha(desde).getTime()) / 86400000);
+
 /** «sábado, 6 de diciembre» */
 export const fechaLarga = (iso: string) =>
   aFecha(iso).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });

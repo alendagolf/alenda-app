@@ -5,7 +5,7 @@ import { mensajeErrorBD } from '../lib/errores';
 import { usePerfil } from '../lib/sesion';
 import { IconoAnterior, IconoSiguiente, IconoTelefono } from '../components/Iconos';
 import { diaSemana, fechaLarga, fechaNumerica, hoyISO, sumarDias } from '../lib/fechas';
-import { alumnosDe, hora, nombreAlumno, useDatosGrupos, type DatosGrupos, type Grupo } from '../lib/grupos';
+import { alumnosDe, hora, nombreAlumno, nombreBloque, profesorDe, useDatosGrupos, type DatosGrupos, type Grupo } from '../lib/grupos';
 import { leerSesionesDia, type Sesion } from '../lib/asistencia';
 import HojaPase from '../components/HojaPase';
 
@@ -155,7 +155,7 @@ function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setF
   filtro: 'mios' | 'todos' | null; setFiltro: (f: 'mios' | 'todos') => void; perfilId: string; onAbrir: (g: Grupo) => void; aviso: string | null;
 }) {
   const delDia = d.grupos.filter(g => g.dia_semana === diaSemana(fecha));
-  const mios = delDia.filter(g => g.profesor_id === perfilId);
+  const mios = delDia.filter(g => profesorDe(d, g, fecha) === perfilId);
   // Si el profesor tiene grupos ese día, ve primero los suyos
   const ver = filtro ?? (mios.length ? 'mios' : 'todos');
   const lista = ver === 'mios' ? mios : delDia;
@@ -186,18 +186,18 @@ function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setF
         <div className="empty"><b>No tienes grupos asignados este día</b>Pulsa «Todos» para ver los grupos de la escuela y pasar lista a cualquiera.</div>
       ) : !sesiones ? <p className="muted">Cargando pases de lista…</p> : (
         <div className="lista-grupos">
-          {lista.map(g => <TarjetaPase key={g.id} d={d} g={g} sesion={sesiones.get(g.id) ?? null} futuro={fecha > hoy} esHoy={fecha === hoy} onAbrir={() => onAbrir(g)} />)}
+          {lista.map(g => <TarjetaPase key={g.id} d={d} g={g} fecha={fecha} sesion={sesiones.get(g.id) ?? null} futuro={fecha > hoy} esHoy={fecha === hoy} onAbrir={() => onAbrir(g)} />)}
         </div>
       )}
     </section>
   );
 }
 
-function TarjetaPase({ d, g, sesion, futuro, esHoy, onAbrir }: {
-  d: DatosGrupos; g: Grupo; sesion: Sesion | null; futuro: boolean; esHoy: boolean; onAbrir: () => void;
+function TarjetaPase({ d, g, fecha, sesion, futuro, esHoy, onAbrir }: {
+  d: DatosGrupos; g: Grupo; fecha: string; sesion: Sesion | null; futuro: boolean; esHoy: boolean; onAbrir: () => void;
 }) {
   const n = d.niveles.find(x => x.id === g.nivel_id);
-  const p = d.profesores.find(x => x.id === g.profesor_id);
+  const p = d.profesores.find(x => x.id === profesorDe(d, g, fecha));
   const { activos } = alumnosDe(d, g.id);
   const marcas = sesion ? Object.values(sesion.marcas) : [];
   const presentes = marcas.filter(m => m === 'P').length;
@@ -220,8 +220,9 @@ function TarjetaPase({ d, g, sesion, futuro, esHoy, onAbrir }: {
       aria-label={`${hora(g.hora_inicio)} ${n?.nombre ?? ''}: abrir pase de lista`}>
       <div className="t"><b>{hora(g.hora_inicio)}</b><span>{hora(g.hora_fin)}</span></div>
       <div className="m">
-        <b>{n?.nombre ?? 'Sin nivel'}</b>
-        <span>{p ? p.nombre : 'Sin profesor fijo (rotación)'}{p && !p.activo && <span className="pill warn">Profesor de baja</span>}</span>
+        <b>{nombreBloque(d, g)}</b>
+        <span>{p ? p.nombre : 'Sin profesor fijo (rotación)'}{g.pareja_id && <span className="pill mute">Rotación semanal</span>}
+          {p && !p.activo && <span className="pill warn">Profesor de baja</span>}</span>
         <div className="names">{detalle}</div>
       </div>
       <div className="r">

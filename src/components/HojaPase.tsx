@@ -5,7 +5,7 @@ import { mensajeErrorBD, type ErrorBD } from '../lib/errores';
 import { DIAS, fechaLarga, hoyISO } from '../lib/fechas';
 import { confirmarSalida, useCambiosPendientes } from '../lib/cambiosPendientes';
 import { MARCAS, ORDEN_MARCAS, type Marca, type Sesion } from '../lib/asistencia';
-import { alumnosDe, hora, nombreAlumno, ordenAlumnos, type AlumnoBreve, type DatosGrupos, type Grupo } from '../lib/grupos';
+import { alumnosDe, hora, nombreAlumno, nombreBloque, ordenAlumnos, profesorDe, type AlumnoBreve, type DatosGrupos, type Grupo } from '../lib/grupos';
 import { IconoLapiz, IconoQuitar } from './Iconos';
 
 const ESTADO: Record<string, string> = { espera: 'Lista de espera', baja: 'Baja' };
@@ -73,7 +73,7 @@ export default function HojaPase({ datos, grupo, fecha, sesion, areas, onCerrar,
   };
 
   const n = datos.niveles.find(x => x.id === grupo.nivel_id);
-  const profe = datos.profesores.find(p => p.id === grupo.profesor_id);
+  const profe = datos.profesores.find(p => p.id === profesorDe(datos, grupo, fecha));
   const firma = sesion?.registrada_por ? datos.profesores.find(p => p.id === sesion.registrada_por)?.nombre : null;
 
   return (
@@ -82,7 +82,7 @@ export default function HojaPase({ datos, grupo, fecha, sesion, areas, onCerrar,
         <div className="hoja-cab">
           <div>
             <div className="antetitulo">Pase de lista</div>
-            <h2 id="pase-titulo">{hora(grupo.hora_inicio)}–{hora(grupo.hora_fin)} · {n?.nombre ?? 'Sin nivel'}</h2>
+            <h2 id="pase-titulo">{hora(grupo.hora_inicio)}–{hora(grupo.hora_fin)} · {nombreBloque(datos, grupo)}</h2>
             <div className="sm muted"><span className="primera-mayus">{fechaLarga(fecha)}</span> · {profe ? profe.nombre : 'Sin profesor fijo (rotación)'}</div>
             {firma && <div className="sm muted">Último registro: {firma}</div>}
           </div>

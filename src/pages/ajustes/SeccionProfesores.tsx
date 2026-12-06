@@ -8,7 +8,11 @@ type Fila = {
   id: string; nombre: string; email: string; rol: 'admin' | 'profesor'; activo: boolean;
   enlazado: boolean;        // tiene cuenta de acceso (solo lectura)
   gestiona: boolean;        // gestiona alumnos (fijo, solo lectura)
+  dias: number[];           // días de la rotación de fin de semana: 6 = sábado, 7 = domingo
 };
+
+const ROTACION: [string, number[]][] = [['No', []], ['Sáb', [6]], ['Dom', [7]], ['Sáb y dom', [6, 7]]];
+const mismosDias = (a: number[], b: number[]) => [...a].sort().join() === [...b].sort().join();
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -17,7 +21,7 @@ async function cargar(): Promise<Fila[]> {
   if (error) throw new Error(mensajeErrorBD(error));
   return data.map(p => ({
     id: p.id, nombre: p.nombre, email: p.email ?? '', rol: p.rol, activo: p.activo,
-    enlazado: p.user_id != null, gestiona: p.gestiona_alumnos === true
+    enlazado: p.user_id != null, gestiona: p.gestiona_alumnos === true, dias: p.dias_rotacion ?? []
   }));
 }
 
@@ -35,9 +39,11 @@ export default function SeccionProfesores() {
     if (ed.original!.some(o => o.id === f.id)) {
       setComprobando(f.id);
       try {
-        const [grupos, notas, pases] = await Promise.all([
-          contar('grupos', 'profesor_id', f.id), contar('notas_tecnicas', 'profesor_id', f.id), contar('sesiones', 'registrada_por', f.id)
+        const [grupos, notas, pases, par1, par2] = await Promise.all([
+          contar('grupos', 'profesor_id', f.id), contar('notas_tecnicas', 'profesor_id', f.id), contar('sesiones', 'registrada_por', f.id),
+          contar('parejas_rotacion', 'profesor_1', f.id).catch(() => 0), contar('parejas_rotacion', 'profesor_2', f.id).catch(() => 0)
         ]);
+        if (par1 + par2) { ed.avisar(`No se puede borrar a ${f.nombre}: está en una pareja de rotación semanal. Deshaz antes la pareja en Grupos → Horario semanal, o dale de baja.`); return; }
         if (grupos) { ed.avisar(`No se puede borrar a ${f.nombre}: tiene ${plural(grupos, 'grupo', 'grupos')}. Asigna antes esos grupos a otro profesor o dale de baja.`); return; }
         if (notas + pases) { ed.avisar(`${f.nombre} tiene notas o pases de lista firmados. Dale de baja en lugar de borrarlo: dejará de entrar y su historial se conserva.`); return; }
       } catch (e) {
@@ -66,7 +72,7 @@ export default function SeccionProfesores() {
       if (error) return mensajeErrorBD(error, { enUso: 'Algún profesor que quieres borrar tiene grupos asignados.' });
     }
     const { error } = await supabase!.from('profesores').upsert(b.map(f => ({
-      id: f.id, nombre: f.nombre.trim(), email: f.email.trim().toLowerCase() || null, rol: f.rol, activo: f.activo
+      id: f.id, nombre: f.nombre.trim(), email: f.email.trim().toLowerCase() || null, rol: f.rol, activo: f.activo, dias_rotacion: f.dias
     })));
     if (error) return mensajeErrorBD(error, { duplicado: 'Ese email ya lo tiene otro profesor.' });
     await recargarPerfil();
@@ -75,7 +81,7 @@ export default function SeccionProfesores() {
 
   return (
     <Seccion titulo="Profesores" ed={ed} onGuardar={guardar}
-      descripcion="Quien está de baja no puede entrar en la app, pero sus notas y pases de lista se conservan. Un profesor con grupos o con historial no se puede borrar.">
+      descripcion="Quien está de baja no puede entrar en la app, pero sus notas y pases de lista se conservan. Un profesor con grupos o con historial no se puede borrar. «Rotación de fin de semana» indica qué días puede entrar en el cuadrante de sábados y domingos.">
       {filas && <>
         <div className="lista">
           {filas.map((f, i) => {
@@ -102,6 +108,12 @@ export default function SeccionProfesores() {
                     <button type="button" className="segbtn" aria-pressed={!f.activo} disabled={soyYo} onClick={() => cambiar(i, { activo: false })}>De baja</button>
                   </div>
                 </div>
+                <div className="fld"><span>Rotación de fin de semana</span>
+                  <div className="seg" role="group" aria-label={`Rotación de fin de semana de ${f.nombre}`}>
+                    {ROTACION.map(([t, d]) => (
+                      <button key={t} type="button" className="segbtn" aria-pressed={mismosDias(f.dias, d)} onClick={() => cambiar(i, { dias: d })}>{t}</button>
+                    ))}
+                  </div></div>
                 <div className="etiquetas">
                   {soyYo && <span className="pill ok">Tú</span>}
                   {f.enlazado ? <span className="pill ok">Cuenta enlazada</span> : <span className="pill mute">Sin cuenta</span>}
@@ -114,7 +126,7 @@ export default function SeccionProfesores() {
           })}
         </div>
         <button className="btn sm ghost" type="button"
-          onClick={() => ed.editar(l => [...l, { id: nuevoId(), nombre: '', email: '', rol: 'profesor', activo: true, enlazado: false, gestiona: false }])}>
+          onClick={() => ed.editar(l => [...l, { id: nuevoId(), nombre: '', email: '', rol: 'profesor', activo: true, enlazado: false, gestiona: false, dias: [] }])}>
           + Añadir profesor
         </button>
         <details className="det ayuda">
