@@ -42,7 +42,7 @@ Prevalecen sobre la especificación cuando no coincidan.
 ## Base de datos
 - Migraciones en `supabase/migrations/`, en orden. Se aplican a mano en Supabase → SQL Editor (cada archivo va en una transacción).
 - `..._configuracion_inicial.sql` se genera con `node scripts/generar-semilla.mjs` desde `docs/config_actual.json`; no editarlo a mano. Se puede ejecutar más de una vez.
-- Permisos (RLS): sin sesión no se ve nada. Equipo = fila activa en `profesores` enlazada por `user_id`. Ajustes y grupos: los ve el equipo y solo el administrador los cambia. Alumnos: el equipo los ve, crea y edita; solo el administrador los borra. Pase de lista: el equipo. Notas técnicas: el equipo las escribe (se firman solas con el profesor que ha iniciado sesión); cada uno borra las suyas y el administrador, cualquiera.
+- Permisos (RLS): sin sesión no se ve nada. Equipo = fila activa en `profesores` enlazada por `user_id`. Ajustes y grupos: los ve el equipo y solo el administrador los cambia. Alumnos y su asignación a grupos: el equipo solo consulta las fichas; solo el administrador las crea, edita y borra (decisión de Juan Pedro, 06/12/2026). Pase de lista: el equipo. Notas técnicas: el equipo las escribe (se firman solas con el profesor que ha iniciado sesión); cada uno borra las suyas y el administrador, cualquiera.
 - Funciones de permisos en el esquema privado `app_priv` (no expuesto en la API).
 - Antes de entregar una migración, probarla en un PostgreSQL local con una imitación de `auth` (roles anon/authenticated y `auth.uid()`).
 

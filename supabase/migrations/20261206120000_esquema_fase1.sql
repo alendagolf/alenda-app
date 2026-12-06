@@ -242,17 +242,19 @@ begin
 end;
 $$;
 
--- Alumnos: el equipo los ve, los da de alta y edita su ficha; solo el administrador los borra.
-create policy "equipo ve" on public.alumnos for select to authenticated using ((select app_priv.es_equipo()));
-create policy "equipo crea" on public.alumnos for insert to authenticated with check ((select app_priv.es_equipo()));
-create policy "equipo modifica" on public.alumnos for update to authenticated
-  using ((select app_priv.es_equipo())) with check ((select app_priv.es_equipo()));
-create policy "admin borra" on public.alumnos for delete to authenticated using ((select app_priv.es_admin()));
-
--- Asignación de alumnos a grupos: el equipo.
-create policy "equipo ve" on public.alumno_grupo for select to authenticated using ((select app_priv.es_equipo()));
-create policy "equipo asigna" on public.alumno_grupo for insert to authenticated with check ((select app_priv.es_equipo()));
-create policy "equipo quita" on public.alumno_grupo for delete to authenticated using ((select app_priv.es_equipo()));
+-- Alumnos y su asignación a grupos: el equipo consulta las fichas; solo el administrador las crea, edita y borra.
+do $$
+declare t text;
+begin
+  foreach t in array array['alumnos', 'alumno_grupo']
+  loop
+    execute format('create policy "equipo ve" on public.%I for select to authenticated using ((select app_priv.es_equipo()))', t);
+    execute format('create policy "admin crea" on public.%I for insert to authenticated with check ((select app_priv.es_admin()))', t);
+    execute format('create policy "admin modifica" on public.%I for update to authenticated using ((select app_priv.es_admin())) with check ((select app_priv.es_admin()))', t);
+    execute format('create policy "admin borra" on public.%I for delete to authenticated using ((select app_priv.es_admin()))', t);
+  end loop;
+end;
+$$;
 
 -- Pase de lista: el equipo lo registra y corrige; solo el administrador borra una sesión.
 create policy "equipo ve" on public.sesiones for select to authenticated using ((select app_priv.es_equipo()));
