@@ -203,3 +203,65 @@ textarea.inp { resize: vertical; line-height: 1.45; font-size: 15px; }
   .fila .segbtn { padding: 8px 7px; font-size: 13px; }
   .mini { width: 32px; }
 }
+
+/* Grupos: tarjetas del día y horario semanal (diseño del prototipo) */
+.lista-grupos { display: flex; flex-direction: column; gap: 8px; }
+.gcard {
+  width: 100%; text-align: left; background: var(--surface); border: 0; border-radius: 14px; box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px 12px 0;
+  position: relative; overflow: hidden; color: var(--ink);
+}
+.gcard::before, .hb::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--lv, var(--accent)); }
+.gcard .t { padding-left: 16px; }
+.gcard .t b { display: block; font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
+.gcard .t span { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gcard .m { min-width: 0; }
+.gcard .m b { display: block; font-size: 15px; }
+.gcard .m > span { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gcard .r { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.bar { height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: var(--lv, var(--accent)); }
+.names { font-size: 12.5px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.occ { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.occ.full { color: var(--bad); }
+.horario { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.hd { display: flex; flex-direction: column; gap: 6px; }
+.hd h3 { font-size: 15px; padding: 2px; }
+.hb {
+  width: 100%; text-align: left; border: 0; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); color: var(--ink);
+  padding: 9px 10px 9px 14px; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px;
+}
+.hb b { font-size: 14.5px; }
+.hb span { font-size: 12.5px; color: var(--muted); }
+.hb .lvn { color: var(--ink); font-weight: 600; font-size: 13.5px; }
+.resumen-horas .datos { gap: 6px 14px; }
+.contents { display: contents; }
+@media (max-width: 380px) { .gcard { grid-template-columns: 56px 1fr auto; gap: 10px; } }
+
+/* Hoja inferior (crear y editar) */
+.hoja-fondo { position: fixed; inset: 0; z-index: 50; background: rgba(8, 14, 11, .45); display: flex; align-items: flex-end; justify-content: center; }
+.hoja {
+  width: 100%; max-width: 620px; max-height: 92%; background: var(--bg); border-radius: 20px 20px 0 0;
+  display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -8px 30px rgba(0, 0, 0, .2);
+}
+.hoja-cab {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 12px;
+  background: var(--surface); border-bottom: 1px solid var(--line); border-top: 5px solid var(--lv, var(--accent));
+}
+.hoja-cab h2 { font-size: 20px; }
+.antetitulo { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.hoja-cuerpo { flex: 1; overflow-y: auto; padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.hoja-pie {
+  display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--surface); border-top: 1px solid var(--line);
+}
+.hoja-pie .btn { flex: 1; }
+.form-grupo { display: flex; flex-direction: column; gap: 12px; }
+.form-grupo .inp { background: var(--surface); }
+.alumnos-grupo { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border-radius: 14px; padding: 12px 14px; }
+.alumnos-grupo .inp { background: var(--surface-2); }
+.lista-alumnos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lista-alumnos li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.lista-alumnos li:last-child { border-bottom: 0; }
+.lista-alumnos .pill { margin-left: 6px; }
+.btn.peligro { background: var(--bad-soft); color: var(--bad); align-self: flex-start; }

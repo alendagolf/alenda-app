@@ -8,7 +8,7 @@ export const hayCambiosPendientes = () => pendientes.size > 0;
 /** Pregunta antes de abandonar cambios sin guardar. Devuelve true si se puede salir. */
 export function confirmarSalida(): boolean {
   if (!hayCambiosPendientes()) return true;
-  const ok = window.confirm('Tienes cambios sin guardar en Ajustes. ¿Salir sin guardarlos?');
+  const ok = window.confirm('Tienes cambios sin guardar. ¿Salir sin guardarlos?');
   if (ok) pendientes.clear();
   return ok;
 }

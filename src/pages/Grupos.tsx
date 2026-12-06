@@ -1,9 +1,134 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { DIAS, DIAS_C, diaSemana, hoyISO } from '../lib/fechas';
+import { usePerfil } from '../lib/sesion';
+import {
+  alumnosDe, duracionMin, formatoHoras, hora, useDatosGrupos, type DatosGrupos, type Grupo
+} from '../lib/grupos';
+import HojaGrupo from '../components/HojaGrupo';
+
+const estiloNivel = (color?: string) => ({ ['--lv' as string]: color ?? 'var(--accent)' }) as CSSProperties;
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+function nombreProfesor(d: DatosGrupos, g: Grupo) {
+  const p = d.profesores.find(x => x.id === g.profesor_id);
+  return { texto: p ? p.nombre : 'Sin profesor fijo (rotación)', deBaja: !!p && !p.activo };
+}
+
+/** Tarjeta de un grupo en la vista «Por día». */
+function TarjetaGrupo({ d, g, onAbrir }: { d: DatosGrupos; g: Grupo; onAbrir: () => void }) {
+  const n = d.niveles.find(x => x.id === g.nivel_id);
+  const { activos } = alumnosDe(d, g.id);
+  const prof = nombreProfesor(d, g);
+  const completo = activos.length >= g.aforo;
+  const nombres = activos.slice(0, 4).map(a => a.nombre).join(', ') + (activos.length > 4 ? ` y ${activos.length - 4} más` : '');
+  return (
+    <button className="gcard" style={estiloNivel(n?.color)} onClick={onAbrir}>
+      <div className="t"><b>{hora(g.hora_inicio)}</b><span>{hora(g.hora_fin)}</span></div>
+      <div className="m">
+        <b>{n?.nombre ?? 'Sin nivel'}</b>
+        <span>{prof.texto}{prof.deBaja && <span className="pill warn">Profesor de baja</span>}</span>
+        <div className="bar"><i style={{ width: `${Math.min(100, Math.round((activos.length / g.aforo) * 100))}%` }} /></div>
+        <div className="names">{activos.length ? nombres : 'Sin alumnos apuntados'}</div>
+      </div>
+      <div className="r">
+        <span className={`occ num${completo ? ' full' : ''}`}>{activos.length}/{g.aforo}</span>
+        <span className="sm muted">{completo ? 'Completo' : `${g.aforo - activos.length} libres`}</span>
+      </div>
+    </button>
+  );
+}
 
 export default function Grupos() {
+  const perfil = usePerfil();
+  const esAdmin = perfil.rol === 'admin';
+  const { datos, error, recargar } = useDatosGrupos();
   const [vista, setVista] = useState<'dia' | 'semana'>('dia');
   const [dia, setDia] = useState(() => diaSemana(hoyISO()));
+  const [filtro, setFiltro] = useState<string | null>(null);   // null = aún sin elegir
+  const [hoja, setHoja] = useState<{ id: string | null } | null>(null);
+
+  if (error) return (
+    <div className="vista">
+      <p className="error" role="alert">{error}</p>
+      <button className="btn sm ghost" onClick={recargar}>Reintentar</button>
+    </div>
+  );
+  if (!datos) return <div className="vista"><p className="muted">Cargando grupos…</p></div>;
+
+  // Cada profesor ve primero sus grupos en el horario; el administrador, toda la escuela
+  const tieneGrupos = datos.grupos.some(g => g.profesor_id === perfil.id);
+  const prof = filtro ?? (!esAdmin && tieneGrupos ? perfil.id : '');
+  const profesoresFiltro = datos.profesores.filter(p => p.activo || datos.grupos.some(g => g.profesor_id === p.id));
+
+  const botonNuevo = esAdmin && <button className="btn sm" onClick={() => setHoja({ id: null })}>+ Nuevo grupo</button>;
+  const abrir = (g: Grupo) => setHoja({ id: g.id });
+
+  let contenido;
+  if (vista === 'dia') {
+    const gs = datos.grupos.filter(g => g.dia_semana === dia);
+    const alumnos = gs.reduce((t, g) => t + alumnosDe(datos, g.id).activos.length, 0);
+    contenido = <>
+      <div className="sec-t">
+        <div><h2>{DIAS[dia]}</h2><span className="sm muted">{plural(gs.length, 'grupo', 'grupos')} · {plural(alumnos, 'alumno', 'alumnos')}</span></div>
+        {botonNuevo}
+      </div>
+      {gs.length
+        ? <div className="lista-grupos">{gs.map(g => <TarjetaGrupo key={g.id} d={datos} g={g} onAbrir={() => abrir(g)} />)}</div>
+        : <div className="empty"><b>No hay grupos el {DIAS[dia].toLowerCase()}</b>
+            {esAdmin ? 'Pulsa «+ Nuevo grupo» para crear el primero.' : 'Cuando el administrador cree grupos para este día, aparecerán aquí.'}</div>}
+    </>;
+  } else {
+    const gs = datos.grupos.filter(g => !prof || g.profesor_id === prof);
+    const minutos = gs.reduce((t, g) => t + duracionMin(g), 0);
+    const dias = [1, 2, 3, 4, 5, 6, 7].filter(d => gs.some(g => g.dia_semana === d));
+    const resumen = [...profesoresFiltro.map(p => ({ id: p.id, nombre: p.nombre, gs: datos.grupos.filter(g => g.profesor_id === p.id) })),
+      { id: 'rot', nombre: 'Sin profesor fijo (rotación)', gs: datos.grupos.filter(g => !g.profesor_id) }].filter(r => r.gs.length);
+    contenido = <>
+      <div className="sec-t">
+        <div>
+          <h2>{prof ? datos.profesores.find(p => p.id === prof)?.nombre : 'Toda la escuela'}</h2>
+          <span className="sm muted num">{plural(gs.length, 'grupo', 'grupos')} · {formatoHoras(minutos)} a la semana</span>
+        </div>
+        {botonNuevo}
+      </div>
+      {!gs.length ? (
+        <div className="empty">
+          {prof ? <><b>Sin grupos asignados</b>Este profesor no tiene grupos con profesor fijo.</>
+            : <><b>Todavía no hay grupos creados</b>{esAdmin ? 'Pulsa «+ Nuevo grupo» para crear el primero.' : 'Aquí verás el horario de toda la semana.'}</>}
+        </div>
+      ) : <>
+        {!prof && resumen.length > 0 && (
+          <section className="card resumen-horas" aria-label="Horas por profesor">
+            <h3>Horas por profesor</h3>
+            <dl className="datos">
+              {resumen.map(r => <div key={r.id} className="contents">
+                <dt>{r.nombre}</dt>
+                <dd className="num">{plural(r.gs.length, 'grupo', 'grupos')} · {formatoHoras(r.gs.reduce((t, g) => t + duracionMin(g), 0))}</dd>
+              </div>)}
+            </dl>
+          </section>
+        )}
+        <div className="horario">
+          {dias.map(d => (
+            <section className="hd" key={d} aria-label={DIAS[d]}>
+              <h3>{DIAS[d]}</h3>
+              {gs.filter(g => g.dia_semana === d).map(g => {
+                const n = datos.niveles.find(x => x.id === g.nivel_id);
+                const p = nombreProfesor(datos, g);
+                return (
+                  <button className="hb" key={g.id} style={estiloNivel(n?.color)} onClick={() => abrir(g)}>
+                    <b className="num">{hora(g.hora_inicio)}–{hora(g.hora_fin)}</b>
+                    <span className="lvn">{n?.nombre ?? 'Sin nivel'}</span>
+                    <span>{p.deBaja ? `${p.texto} (de baja)` : p.texto} · {alumnosDe(datos, g.id).activos.length}/{g.aforo}</span>
+                  </button>
+                );
+              })}
+            </section>
+          ))}
+        </div>
+      </>}
+    </>;
+  }
 
   return (
     <div className="vista">
@@ -12,28 +137,32 @@ export default function Grupos() {
           <button aria-pressed={vista === 'dia'} onClick={() => setVista('dia')}>Por día</button>
           <button aria-pressed={vista === 'semana'} onClick={() => setVista('semana')}>Horario semanal</button>
         </div>
-        {vista === 'dia' && (
+        {vista === 'dia' ? (
           <div className="days" role="group" aria-label="Día de la semana">
             {[1, 2, 3, 4, 5, 6, 7].map(d => (
-              <button key={d} className="chip" aria-pressed={dia === d} onClick={() => setDia(d)}>
-                {DIAS_C[d]}<span className="tab-n">0</span>
+              <button key={d} className="chip" aria-pressed={dia === d} onClick={() => setDia(d)} aria-label={DIAS[d]}>
+                {DIAS_C[d]}<span className="tab-n">{datos.grupos.filter(g => g.dia_semana === d).length}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="chips" role="group" aria-label="Profesor">
+            <button className="chip" aria-pressed={!prof} onClick={() => setFiltro('')}>Todos</button>
+            {profesoresFiltro.map(p => (
+              <button key={p.id} className="chip" aria-pressed={prof === p.id} onClick={() => setFiltro(p.id)}>
+                {p.id === perfil.id ? 'Mis grupos' : p.nombre}
               </button>
             ))}
           </div>
         )}
       </div>
 
-      <div className="sec-t">
-        <div>
-          <h2>{vista === 'dia' ? DIAS[dia] : 'Toda la escuela'}</h2>
-          <span className="sm muted">0 grupos</span>
-        </div>
-        <button className="btn sm" disabled>+ Nuevo grupo</button>
-      </div>
-      <div className="empty">
-        <b>Todavía no hay grupos creados</b>
-        {vista === 'dia' ? 'Aquí verás los grupos de cada día, con su ocupación y sus alumnos.' : 'Aquí verás el horario de toda la semana y las horas de cada profesor.'}
-      </div>
+      {contenido}
+
+      {hoja && (
+        <HojaGrupo datos={datos} grupoId={hoja.id} diaInicial={dia}
+          onCerrar={() => setHoja(null)} onCambiado={recargar} />
+      )}
     </div>
   );
 }
