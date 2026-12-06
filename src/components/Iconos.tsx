@@ -31,3 +31,9 @@ export const IconoSubir = () => (
 export const IconoBajar = () => (
   <svg {...base}><path d="m6 9 6 6 6-6" /></svg>
 );
+export const IconoLapiz = () => (
+  <svg {...base}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
+);
+export const IconoTelefono = () => (
+  <svg {...base}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>
+);

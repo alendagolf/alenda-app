@@ -1,5 +1,5 @@
 // Errores de la base de datos traducidos a mensajes sencillos en español.
-type ErrorBD = { code?: string; message?: string; details?: string | null } | null | undefined;
+export type ErrorBD = { code?: string; message?: string; details?: string | null } | null | undefined;
 
 export function mensajeErrorBD(e: ErrorBD, contexto?: { duplicado?: string; enUso?: string }): string {
   if (!e) return 'Ha ocurrido un error. Inténtalo de nuevo.';

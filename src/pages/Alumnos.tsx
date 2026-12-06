@@ -1,4 +1,5 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { supabase } from '../lib/supabase';
 import { Link } from 'react-router-dom';
 import { usePerfil } from '../lib/sesion';
 import {
@@ -17,6 +18,7 @@ export default function Alumnos() {
   const [estado, setEstado] = useState<FiltroEstado>('activo');
   const [nivel, setNivel] = useState('');
   const [texto, setTexto] = useState('');
+  const asistencia = useAsistencia();
 
   if (error) return (
     <div className="vista">
@@ -79,6 +81,11 @@ export default function Alumnos() {
                     <b>{nombreAlumno(a)}{a.ejemplo && <span className="pill mute">Ejemplo</span>}</b>
                     <span>{n?.nombre ?? 'Sin nivel'} · {gs.length ? gs.map(etiquetaCorta).join(', ') : 'Sin grupo'}</span>
                   </span>
+                  {asistencia.has(a.id) && (() => {
+                    const x = asistencia.get(a.id)!;
+                    return <span className={`pct num${x.aviso ? ' mal' : ''}`} title={x.aviso ? 'Ha faltado a sus dos últimas clases' : 'Asistencia'}
+                      aria-label={`Asistencia ${x.porcentaje} %${x.aviso ? ', ha faltado a sus dos últimas clases' : ''}`}>{x.porcentaje} %</span>;
+                  })()}
                   {a.estado !== 'activo' && estado === 'todos' && (
                     <span className="pill mute">{a.estado === 'espera' ? 'Espera' : 'Baja'}</span>
                   )}
@@ -90,4 +97,18 @@ export default function Alumnos() {
       )}
     </div>
   );
+}
+
+/** % de asistencia de cada alumno (vista `asistencia_alumnos`). Si no se puede leer, la lista se muestra sin él. */
+function useAsistencia() {
+  const [mapa, setMapa] = useState(new Map<string, { porcentaje: number; aviso: boolean }>());
+  useEffect(() => {
+    let vigente = true;
+    supabase!.from('asistencia_alumnos').select('alumno_id, porcentaje, aviso').then(({ data, error }) => {
+      if (!vigente || error || !data) return;
+      setMapa(new Map((data as { alumno_id: string; porcentaje: number; aviso: boolean }[]).map(x => [x.alumno_id, x])));
+    });
+    return () => { vigente = false; };
+  }, []);
+  return mapa;
 }

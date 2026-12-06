@@ -12,7 +12,7 @@ export type Grupo = {
 export type EstadoAlumno = 'activo' | 'espera' | 'baja';
 export type AlumnoBreve = {
   id: string; nombre: string; apellidos: string; nivel_id: string | null; estado: EstadoAlumno;
-  tutor: string; ejemplo: boolean;
+  tutor: string; telefono: string; ejemplo: boolean;
 };
 
 export type DatosGrupos = {
@@ -81,7 +81,7 @@ export function useDatosGrupos() {
       grupos: (g.data as Grupo[]).sort(ordenGrupos),
       alumnos: (a.data as AlumnoBreve[]).map(x => ({
         id: x.id, nombre: x.nombre, apellidos: x.apellidos, nivel_id: x.nivel_id, estado: x.estado,
-        tutor: x.tutor ?? '', ejemplo: x.ejemplo === true
+        tutor: x.tutor ?? '', telefono: x.telefono ?? '', ejemplo: x.ejemplo === true
       })),
       asignaciones: ag.data as DatosGrupos['asignaciones']
     });
