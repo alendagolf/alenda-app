@@ -11,6 +11,7 @@ export type Grupo = {
   id: string; dia_semana: number; hora_inicio: string; hora_fin: string;
   nivel_id: string; profesor_id: string | null; aforo: number;
   publico: Publico | null; pareja_id: string | null; pareja_lado: 1 | 2 | null;
+  sigue_programacion: boolean;   // false = este grupo no sigue la programación semanal de su bloque
 };
 /** Dos grupos a la misma hora cuyos profesores se intercambian cada semana. */
 export type Pareja = { id: string; profesor_1: string; profesor_2: string; semana_referencia: string };
@@ -107,7 +108,8 @@ export function useDatosGrupos() {
       niveles: n.data as Nivel[], profesores: p.data as ProfesorBreve[],
       grupos: (g.data as Grupo[]).map(x => ({
         id: x.id, dia_semana: x.dia_semana, hora_inicio: x.hora_inicio, hora_fin: x.hora_fin, nivel_id: x.nivel_id,
-        profesor_id: x.profesor_id, aforo: x.aforo, publico: x.publico ?? null, pareja_id: x.pareja_id ?? null, pareja_lado: x.pareja_lado ?? null
+        profesor_id: x.profesor_id, aforo: x.aforo, publico: x.publico ?? null, pareja_id: x.pareja_id ?? null, pareja_lado: x.pareja_lado ?? null,
+        sigue_programacion: x.sigue_programacion !== false
       })).sort(ordenGrupos),
       alumnos: (a.data as AlumnoBreve[]).map(x => ({
         id: x.id, nombre: x.nombre, apellidos: x.apellidos, nivel_id: x.nivel_id, estado: x.estado,

@@ -6,6 +6,7 @@ import {
 } from '../lib/grupos';
 import HojaGrupo from '../components/HojaGrupo';
 import Parejas from '../components/Parejas';
+import Programacion from '../components/Programacion';
 
 const estiloNivel = (color?: string) => ({ ['--lv' as string]: color ?? 'var(--accent)' }) as CSSProperties;
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
@@ -30,7 +31,8 @@ function TarjetaGrupo({ d, g, onAbrir, esAdmin }: { d: DatosGrupos; g: Grupo; on
       <div className="m">
         <b>{nombreBloque(d, g)}</b>
         <span>{prof.texto}{prof.pareja && <span className="pill mute">Rotación semanal</span>}{prof.deBaja && <span className="pill warn">Profesor de baja</span>}
-          {esAdmin && !g.publico && <span className="pill warn">Indica niños o adultos</span>}</span>
+          {esAdmin && !g.publico && <span className="pill warn">Indica niños o adultos</span>}
+          {!g.sigue_programacion && <span className="pill mute">Fuera de la programación</span>}</span>
         <div className="bar"><i style={{ width: `${Math.min(100, Math.round((activos.length / g.aforo) * 100))}%` }} /></div>
         <div className="names">{activos.length ? nombres : 'Sin alumnos apuntados'}</div>
       </div>
@@ -46,7 +48,7 @@ export default function Grupos() {
   const perfil = usePerfil();
   const esAdmin = perfil.rol === 'admin';
   const { datos, error, recargar } = useDatosGrupos();
-  const [vista, setVista] = useState<'dia' | 'semana'>('dia');
+  const [vista, setVista] = useState<'dia' | 'semana' | 'prog'>('dia');
   const [dia, setDia] = useState(() => diaSemana(hoyISO()));
   const [filtro, setFiltro] = useState<string | null>(null);   // null = aún sin elegir
   const [hoja, setHoja] = useState<{ id: string | null } | null>(null);
@@ -71,7 +73,9 @@ export default function Grupos() {
   const abrir = (g: Grupo) => setHoja({ id: g.id });
 
   let contenido;
-  if (vista === 'dia') {
+  if (vista === 'prog') {
+    contenido = <Programacion datos={datos} />;
+  } else if (vista === 'dia') {
     const gs = datos.grupos.filter(g => g.dia_semana === dia);
     const alumnos = gs.reduce((t, g) => t + alumnosDe(datos, g.id).activos.length, 0);
     contenido = <>
@@ -144,8 +148,9 @@ export default function Grupos() {
         <div className="tabs2" role="group" aria-label="Vista de grupos">
           <button aria-pressed={vista === 'dia'} onClick={() => setVista('dia')}>Por día</button>
           <button aria-pressed={vista === 'semana'} onClick={() => setVista('semana')}>Horario semanal</button>
+          <button aria-pressed={vista === 'prog'} onClick={() => setVista('prog')}>Programación</button>
         </div>
-        {vista === 'dia' ? (
+        {vista === 'prog' ? null : vista === 'dia' ? (
           <div className="days" role="group" aria-label="Día de la semana">
             {[1, 2, 3, 4, 5, 6, 7].map(d => (
               <button key={d} className="chip" aria-pressed={dia === d} onClick={() => setDia(d)} aria-label={DIAS[d]}>

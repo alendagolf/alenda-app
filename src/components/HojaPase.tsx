@@ -7,12 +7,14 @@ import { confirmarSalida, useCambiosPendientes } from '../lib/cambiosPendientes'
 import { MARCAS, ORDEN_MARCAS, type Marca, type Sesion } from '../lib/asistencia';
 import { alumnosDe, hora, nombreAlumno, nombreBloque, ordenAlumnos, profesorDe, type AlumnoBreve, type DatosGrupos, type Grupo } from '../lib/grupos';
 import { IconoLapiz, IconoQuitar } from './Iconos';
+import { ClaseDeLaSemana } from './FichaVista';
+import type { ClaseSemana } from '../lib/programacion';
 
 const ESTADO: Record<string, string> = { espera: 'Lista de espera', baja: 'Baja' };
 
 /** Hoja inferior para pasar lista a un grupo en una fecha. Cualquier profesor del equipo puede pasar lista. */
-export default function HojaPase({ datos, grupo, fecha, sesion, areas, onCerrar, onGuardado }: {
-  datos: DatosGrupos; grupo: Grupo; fecha: string; sesion: Sesion | null; areas: string[];
+export default function HojaPase({ datos, grupo, fecha, sesion, areas, clase, onCerrar, onGuardado }: {
+  datos: DatosGrupos; grupo: Grupo; fecha: string; sesion: Sesion | null; areas: string[]; clase: ClaseSemana | null;
   onCerrar: () => void; onGuardado: (texto: string) => Promise<void>;
 }) {
   const editable = fecha <= hoyISO();
@@ -91,7 +93,7 @@ export default function HojaPase({ datos, grupo, fecha, sesion, areas, onCerrar,
 
         <div className="hoja-cuerpo">
           {!editable && <p className="banner"><b>Día futuro.</b> Se podrá pasar lista el mismo día de la clase o después.</p>}
-
+          {clase && <ClaseDeLaSemana clase={clase} />}
 
           {!cancelada && (
             <section className="alumnos-grupo">

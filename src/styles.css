@@ -367,3 +367,56 @@ textarea.inp { resize: vertical; line-height: 1.45; font-size: 15px; }
 .pareja li .punto { margin-top: 6px; flex: none; }
 .pareja .botones-nota { justify-content: flex-start; }
 .pareja .btn.peligro { align-self: auto; }
+
+/* Programación (paso 5b.2) */
+.ct-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--ct, var(--accent)); flex: none; display: inline-block; }
+.clase-semana { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 4px; min-width: 0; }
+.clase-semana b { color: var(--ink); font-weight: 700; }
+.clase-semana > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clase-caja { display: flex; flex-direction: column; gap: 6px; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.clase-caja .clase-semana { margin-top: 0; font-size: 14px; }
+.clase-caja .clase-semana > span:last-child { white-space: normal; }
+.clase-nota { margin: 0; }
+.ficha-plegable summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--accent); padding: 4px 0; }
+.ficha-plegable[open] summary { margin-bottom: 6px; }
+.ver-ficha { display: flex; flex-direction: column; gap: 10px; }
+.ver-ficha h4 { margin: 0 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ver-ficha p { margin: 0; font-size: 14.5px; white-space: pre-line; color: var(--ink); }
+.ver-ficha .btn { align-self: flex-start; text-decoration: none; }
+.ficha-semana { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.segbtn.ct[aria-pressed="true"] { background: var(--ct); border-color: var(--ct); color: #fff; }
+.fld .zona { font-weight: 400; }
+.nav-semanas { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nav-semanas .chip:disabled { opacity: .5; }
+.prog-tabla { overflow-x: auto; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); -webkit-overflow-scrolling: touch; }
+.prog-tabla table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+.prog-tabla th, .prog-tabla td { padding: 4px 3px; text-align: center; border-bottom: 1px solid var(--line); }
+.prog-tabla tr:last-child th, .prog-tabla tr:last-child td { border-bottom: 0; }
+.prog-tabla thead th { font-weight: 700; color: var(--muted); font-size: 12px; white-space: nowrap; padding-top: 8px; }
+.prog-tabla .actual { background: var(--accent-soft); }
+.prog-tabla thead th.actual { color: var(--accent); }
+.prog-tabla th.bloque {
+  position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; padding: 6px 8px 6px 12px;
+  min-width: 104px; max-width: 120px; font-size: 13px; font-weight: 700; color: var(--ink); box-shadow: inset 4px 0 0 var(--lv, transparent);
+}
+.prog-tabla thead th.bloque { color: var(--muted); box-shadow: none; }
+.prog-tabla th.bloque span { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+.celda {
+  width: 100%; min-width: 52px; min-height: 40px; border: 0; border-radius: 8px; padding: 4px 2px; font-size: 12.5px; font-weight: 700;
+  color: var(--ink); background: color-mix(in srgb, var(--ct) 24%, var(--surface)); box-shadow: inset 0 -3px 0 var(--ct);
+}
+.celda.manual { outline: 2px solid var(--ct); outline-offset: -2px; }
+.leyenda-prog ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.leyenda-prog li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; }
+.leyenda-prog li .ct-punto { margin-top: 5px; }
+.aviso-txt { color: var(--warn) !important; font-weight: 600; }
+.lista-simple { margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.fichas-contenido h3 { display: flex; align-items: center; gap: 8px; }
+.fichas-contenido ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ficha-item {
+  width: 100%; text-align: left; border: 0; background: none; padding: 9px 0; border-top: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.fichas-contenido li:first-child .ficha-item { border-top: 0; }
+.ficha-item b { font-size: 15px; }
+.ficha-item span { font-size: 13px; color: var(--muted); }

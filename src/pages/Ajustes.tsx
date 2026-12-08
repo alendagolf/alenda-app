@@ -104,7 +104,7 @@ export default function Ajustes() {
       <section className="card">
         <h3>Acerca de la app</h3>
         <dl className="datos">
-          <dt>Versión</dt><dd>0.8 · rotaciones</dd>
+          <dt>Versión</dt><dd>0.9 · programación</dd>
           <dt>Base de datos</dt>
           <dd><span className={`pill ${claseCx}`}>{textoCx}</span></dd>
         </dl>

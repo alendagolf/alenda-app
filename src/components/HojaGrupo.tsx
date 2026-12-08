@@ -119,6 +119,25 @@ export default function HojaGrupo({ datos, grupoId, diaInicial, onCerrar, onCamb
   const puedeApuntar = perfil.gestiona_alumnos;
   const profesoresElegibles = datos.profesores.filter(p => p.activo || p.id === form.profesor_id);
 
+  // Programación: el administrador y quien coordina la programación pueden sacar un grupo de ella
+  const cambiarProgramacion = async (sigue: boolean) => {
+    if (!grupo) return;
+    setOcupado(true); setMensaje(null);
+    const { error } = await supabase!.rpc('cambiar_programacion_grupo', { grupo: grupo.id, sigue });
+    if (error) setMensaje({ ok: false, texto: mensajeErrorBD(error) });
+    else {
+      await onCambiado();
+      setMensaje({ ok: true, texto: sigue ? 'El grupo vuelve a seguir la programación de su bloque.' : 'El grupo queda fuera de la programación.' });
+    }
+    setOcupado(false);
+  };
+  const casillaProgramacion = grupo && (perfil.coordina_programacion ? (
+    <label className="casilla">
+      <input type="checkbox" checked={grupo.sigue_programacion} disabled={ocupado} onChange={e => cambiarProgramacion(e.target.checked)} />
+      <span><b>Sigue la programación</b><br /><span className="sm muted">Cada semana trabaja el contenido de su bloque ({nombreBloque(datos, grupo)}). Se guarda al momento.</span></span>
+    </label>
+  ) : <p className="sm muted">{grupo.sigue_programacion ? `Sigue la programación semanal de ${nombreBloque(datos, grupo)}.` : 'Este grupo no sigue la programación semanal.'}</p>);
+
   const companero = grupo ? companeroDe(datos, grupo) : null;
   const hoy = hoyISO();
   const infoPareja = grupo?.pareja_id && (
@@ -190,6 +209,7 @@ export default function HojaGrupo({ datos, grupoId, diaInicial, onCerrar, onCamb
 
         <div className="hoja-cuerpo">
           {cuerpo}
+          {casillaProgramacion}
 
           {grupo ? (
             <section className="alumnos-grupo">

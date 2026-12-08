@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 export type Perfil = {
   id: string; nombre: string; email: string | null; rol: 'admin' | 'profesor';
   gestiona_alumnos: boolean;   // puede dar de alta y editar alumnos (administrador y, hoy, Castro)
+  coordina_programacion: boolean;   // edita la programación y las fichas (administrador y, hoy, Castro)
 };
 
 type EstadoSesion =
@@ -53,7 +54,8 @@ async function leerPerfil(session: Session): Promise<EstadoSesion> {
   if (!data) return { fase: 'sin-perfil', session };
   const perfil: Perfil = {
     id: data.id, nombre: data.nombre, email: data.email, rol: data.rol,
-    gestiona_alumnos: data.rol === 'admin' || data.gestiona_alumnos === true
+    gestiona_alumnos: data.rol === 'admin' || data.gestiona_alumnos === true,
+    coordina_programacion: data.rol === 'admin' || data.coordina_programacion === true
   };
   return { fase: 'dentro', session, perfil };
 }

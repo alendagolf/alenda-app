@@ -8,6 +8,8 @@ import { diaSemana, fechaLarga, fechaNumerica, hoyISO, sumarDias } from '../lib/
 import { alumnosDe, hora, nombreAlumno, nombreBloque, profesorDe, useDatosGrupos, type DatosGrupos, type Grupo } from '../lib/grupos';
 import { leerSesionesDia, type Sesion } from '../lib/asistencia';
 import HojaPase from '../components/HojaPase';
+import { ContenidoZona } from '../components/FichaVista';
+import { claseDeGrupo, useProgramacion, type DatosProgramacion } from '../lib/programacion';
 
 type Aviso = { alumno_id: string; faltas: number; ultima_clase: string };
 type Resumen = { porcentaje_30_dias: number | null };
@@ -60,6 +62,7 @@ export default function Hoy() {
   const { datos, error, recargar } = useDatosGrupos();
   const escuela = useDatosEscuela();
   const dia = useSesionesDia(fecha);
+  const { programacion } = useProgramacion();   // si falla, «Hoy» sigue funcionando sin el contenido de la semana
   const [filtro, setFiltro] = useState<'mios' | 'todos' | null>(null);
   const [pase, setPase] = useState<string | null>(null);   // id del grupo con la hoja abierta
   const [aviso, setAviso] = useState<string | null>(null);
@@ -87,7 +90,7 @@ export default function Hoy() {
       </> : !datos ? <p className="muted">Cargando…</p> : <>
         <Indicadores d={datos} asistencia={escuela.resumen?.porcentaje_30_dias ?? null} />
         <GruposDelDia d={datos} fecha={fecha} hoy={hoy} sesiones={dia.sesiones} error={dia.error} reintentar={dia.recargar}
-          filtro={filtro} setFiltro={setFiltro} perfilId={perfil.id} onAbrir={g => { setAviso(null); setPase(g.id); }} aviso={aviso} />
+          filtro={filtro} setFiltro={setFiltro} perfilId={perfil.id} prog={programacion} onAbrir={g => { setAviso(null); setPase(g.id); }} aviso={aviso} />
         <Avisos d={datos} avisos={escuela.avisos} />
       </>}
 
@@ -96,6 +99,7 @@ export default function Hoy() {
         if (!g) return null;
         return (
           <HojaPase datos={datos} grupo={g} fecha={fecha} sesion={dia.sesiones.get(g.id) ?? null} areas={escuela.areas}
+            clase={claseDeGrupo(programacion, datos, g, fecha)}
             onCerrar={() => setPase(null)}
             onGuardado={async texto => { await Promise.all([dia.recargar(), escuela.recargar()]); setPase(null); setAviso(texto); }} />
         );
@@ -150,8 +154,8 @@ function Avisos({ d, avisos }: { d: DatosGrupos; avisos: Aviso[] }) {
   );
 }
 
-function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setFiltro, perfilId, onAbrir, aviso }: {
-  d: DatosGrupos; fecha: string; hoy: string; sesiones: Map<string, Sesion> | null; error: string | null; reintentar: () => void;
+function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setFiltro, perfilId, prog, onAbrir, aviso }: {
+  d: DatosGrupos; fecha: string; hoy: string; sesiones: Map<string, Sesion> | null; error: string | null; reintentar: () => void; prog: DatosProgramacion | null;
   filtro: 'mios' | 'todos' | null; setFiltro: (f: 'mios' | 'todos') => void; perfilId: string; onAbrir: (g: Grupo) => void; aviso: string | null;
 }) {
   const delDia = d.grupos.filter(g => g.dia_semana === diaSemana(fecha));
@@ -186,15 +190,15 @@ function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setF
         <div className="empty"><b>No tienes grupos asignados este día</b>Pulsa «Todos» para ver los grupos de la escuela y pasar lista a cualquiera.</div>
       ) : !sesiones ? <p className="muted">Cargando pases de lista…</p> : (
         <div className="lista-grupos">
-          {lista.map(g => <TarjetaPase key={g.id} d={d} g={g} fecha={fecha} sesion={sesiones.get(g.id) ?? null} futuro={fecha > hoy} esHoy={fecha === hoy} onAbrir={() => onAbrir(g)} />)}
+          {lista.map(g => <TarjetaPase key={g.id} d={d} g={g} fecha={fecha} prog={prog} sesion={sesiones.get(g.id) ?? null} futuro={fecha > hoy} esHoy={fecha === hoy} onAbrir={() => onAbrir(g)} />)}
         </div>
       )}
     </section>
   );
 }
 
-function TarjetaPase({ d, g, fecha, sesion, futuro, esHoy, onAbrir }: {
-  d: DatosGrupos; g: Grupo; fecha: string; sesion: Sesion | null; futuro: boolean; esHoy: boolean; onAbrir: () => void;
+function TarjetaPase({ d, g, fecha, prog, sesion, futuro, esHoy, onAbrir }: {
+  d: DatosGrupos; g: Grupo; fecha: string; prog: DatosProgramacion | null; sesion: Sesion | null; futuro: boolean; esHoy: boolean; onAbrir: () => void;
 }) {
   const n = d.niveles.find(x => x.id === g.nivel_id);
   const p = d.profesores.find(x => x.id === profesorDe(d, g, fecha));
@@ -202,6 +206,7 @@ function TarjetaPase({ d, g, fecha, sesion, futuro, esHoy, onAbrir }: {
   const marcas = sesion ? Object.values(sesion.marcas) : [];
   const presentes = marcas.filter(m => m === 'P').length;
   const sinMarcar = sesion ? activos.filter(a => !sesion.marcas[a.id]).length : 0;
+  const clase = claseDeGrupo(prog, d, g, fecha);
 
   let estado;
   if (sesion?.cancelada) estado = <span className="pill mute">Cancelada</span>;
@@ -223,6 +228,7 @@ function TarjetaPase({ d, g, fecha, sesion, futuro, esHoy, onAbrir }: {
         <b>{nombreBloque(d, g)}</b>
         <span>{p ? p.nombre : 'Sin profesor fijo (rotación)'}{g.pareja_id && <span className="pill mute">Rotación semanal</span>}
           {p && !p.activo && <span className="pill warn">Profesor de baja</span>}</span>
+        {clase && !sesion?.cancelada && <ContenidoZona clase={clase} />}
         <div className="names">{detalle}</div>
       </div>
       <div className="r">

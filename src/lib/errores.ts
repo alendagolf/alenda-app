@@ -13,6 +13,10 @@ export function mensajeErrorBD(e: ErrorBD, contexto?: { duplicado?: string; enUs
     case '23502':
     case '22P02': return 'Algún dato no es válido. Revisa los campos e inténtalo de nuevo.';
     case '42501': return 'No tienes permiso para hacer este cambio.';
+    case '42P01':
+    case '42883':
+    case 'PGRST202':
+    case 'PGRST205': return 'Falta aplicar en Supabase la última actualización de la base de datos.';
   }
   if (/fetch|network|Failed to fetch|NetworkError|Load failed/i.test(e.message ?? '')) {
     return 'No hay conexión. Comprueba la cobertura e inténtalo de nuevo.';
