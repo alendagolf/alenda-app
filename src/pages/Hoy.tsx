@@ -11,7 +11,7 @@ import { leerSesionesDia, type Sesion } from '../lib/asistencia';
 import HojaPase from '../components/HojaPase';
 import { ContenidoZona } from '../components/FichaVista';
 import { claseDeGrupo, useProgramacion, type DatosProgramacion } from '../lib/programacion';
-import { primerDiaMes, profesorEn, useCuadranteMes, type CuadranteMes } from '../lib/calendario';
+import { esDeRotacion, primerDiaMes, profesorEn, useCuadranteMes, type CuadranteMes } from '../lib/calendario';
 import AvisoCuadrante from '../components/AvisoCuadrante';
 
 type Aviso = { alumno_id: string; faltas: number; ultima_clase: string };
@@ -66,7 +66,9 @@ export default function Hoy() {
   const escuela = useDatosEscuela();
   const dia = useSesionesDia(fecha);
   const { programacion } = useProgramacion();   // si falla, «Hoy» sigue funcionando sin el contenido de la semana
-  const { cm } = useCuadranteMes(primerDiaMes(fecha));   // cuadrante publicado del mes (si no hay, profesor fijo o de pareja)
+  const { cm } = useCuadranteMes(primerDiaMes(fecha));   // cuadrante del mes (si no hay, profesor fijo o de pareja)
+  // El equipo solo ve el cuadrante publicado; el administrador ve también la propuesta en borrador, marcada como «Sin publicar»
+  const verBorrador = perfil.rol === 'admin';
   const [filtro, setFiltro] = useState<'mios' | 'todos' | null>(null);
   const [pase, setPase] = useState<string | null>(null);   // id del grupo con la hoja abierta
   const [aviso, setAviso] = useState<string | null>(null);
@@ -96,7 +98,7 @@ export default function Hoy() {
       </> : !datos ? <p className="muted">Cargando…</p> : <>
         <Indicadores d={datos} asistencia={escuela.resumen?.porcentaje_30_dias ?? null} />
         <GruposDelDia d={datos} fecha={fecha} hoy={hoy} sesiones={dia.sesiones} error={dia.error} reintentar={dia.recargar}
-          filtro={filtro} setFiltro={setFiltro} perfilId={perfil.id} prog={programacion} cm={cm} onAbrir={g => { setAviso(null); setPase(g.id); }} aviso={aviso} />
+          filtro={filtro} setFiltro={setFiltro} perfilId={perfil.id} prog={programacion} cm={cm} verBorrador={verBorrador} onAbrir={g => { setAviso(null); setPase(g.id); }} aviso={aviso} />
         <Avisos d={datos} avisos={escuela.avisos} />
       </>}
 
@@ -105,7 +107,7 @@ export default function Hoy() {
         if (!g) return null;
         return (
           <HojaPase datos={datos} grupo={g} fecha={fecha} sesion={dia.sesiones.get(g.id) ?? null} areas={escuela.areas}
-            clase={claseDeGrupo(programacion, datos, g, fecha)} profesorId={profesorEn(datos, cm, g, fecha)}
+            clase={claseDeGrupo(programacion, datos, g, fecha)} profesorId={profesorEn(datos, cm, g, fecha, verBorrador)}
             onCerrar={() => setPase(null)}
             onGuardado={async texto => { await Promise.all([dia.recargar(), escuela.recargar()]); setPase(null); setAviso(texto); }} />
         );
@@ -160,15 +162,16 @@ function Avisos({ d, avisos }: { d: DatosGrupos; avisos: Aviso[] }) {
   );
 }
 
-function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setFiltro, perfilId, prog, cm, onAbrir, aviso }: {
+function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setFiltro, perfilId, prog, cm, verBorrador, onAbrir, aviso }: {
   d: DatosGrupos; fecha: string; hoy: string; sesiones: Map<string, Sesion> | null; error: string | null; reintentar: () => void; prog: DatosProgramacion | null;
-  cm: CuadranteMes | null;
+  cm: CuadranteMes | null; verBorrador: boolean;
   filtro: 'mios' | 'todos' | null; setFiltro: (f: 'mios' | 'todos') => void; perfilId: string; onAbrir: (g: Grupo) => void; aviso: string | null;
 }) {
   // Día sin clases según el cuadrante publicado (festivo o cierre)
-  const cerrado = cm?.cuadrante?.estado === 'publicado' && cm.cuadrante.sin_clase.includes(fecha);
+  const borrador = verBorrador && cm?.cuadrante?.estado === 'borrador';
+  const cerrado = (cm?.cuadrante?.estado === 'publicado' || borrador) && !!cm?.cuadrante?.sin_clase.includes(fecha);
   const delDia = cerrado ? [] : d.grupos.filter(g => g.dia_semana === diaSemana(fecha));
-  const mios = delDia.filter(g => profesorEn(d, cm, g, fecha).id === perfilId);
+  const mios = delDia.filter(g => profesorEn(d, cm, g, fecha, verBorrador).id === perfilId);
   // Si el profesor tiene grupos ese día, ve primero los suyos
   const ver = filtro ?? (mios.length ? 'mios' : 'todos');
   const lista = ver === 'mios' ? mios : delDia;
@@ -186,6 +189,7 @@ function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setF
           <button aria-pressed={ver === 'todos'} onClick={() => setFiltro('todos')}>Todos <span className="tab-n">{delDia.length}</span></button>
         </div>
       )}
+      {borrador && delDia.length > 0 && <p className="nota-borrador sm">El cuadrante de este mes está <b>sin publicar</b>: tú ves la propuesta, pero el equipo todavía no. Publícalo en Calendario → Cuadrante del equipo.</p>}
       {lista.length > 0 && <LeyendaPublico />}
       {aviso && <p className="ok-msg" role="status">{aviso}</p>}
       {error ? <>
@@ -202,17 +206,18 @@ function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setF
         <div className="empty"><b>No tienes grupos asignados este día</b>Pulsa «Todos» para ver los grupos de la escuela y pasar lista a cualquiera.</div>
       ) : !sesiones ? <p className="muted">Cargando pases de lista…</p> : (
         <div className="lista-grupos">
-          {lista.map(g => <TarjetaPase key={g.id} d={d} g={g} fecha={fecha} prog={prog} cm={cm} sesion={sesiones.get(g.id) ?? null} futuro={fecha > hoy} esHoy={fecha === hoy} onAbrir={() => onAbrir(g)} />)}
+          {lista.map(g => <TarjetaPase key={g.id} d={d} g={g} fecha={fecha} prog={prog} cm={cm} verBorrador={verBorrador} sesion={sesiones.get(g.id) ?? null} futuro={fecha > hoy} esHoy={fecha === hoy} onAbrir={() => onAbrir(g)} />)}
         </div>
       )}
     </section>
   );
 }
 
-function TarjetaPase({ d, g, fecha, prog, cm, sesion, futuro, esHoy, onAbrir }: {
-  d: DatosGrupos; g: Grupo; fecha: string; prog: DatosProgramacion | null; cm: CuadranteMes | null; sesion: Sesion | null; futuro: boolean; esHoy: boolean; onAbrir: () => void;
+function TarjetaPase({ d, g, fecha, prog, cm, verBorrador, sesion, futuro, esHoy, onAbrir }: {
+  d: DatosGrupos; g: Grupo; fecha: string; prog: DatosProgramacion | null; cm: CuadranteMes | null; verBorrador: boolean; sesion: Sesion | null; futuro: boolean; esHoy: boolean; onAbrir: () => void;
 }) {
-  const quien = profesorEn(d, cm, g, fecha);
+  const quien = profesorEn(d, cm, g, fecha, verBorrador);
+  const sinPublicar = quien.delCuadrante && cm?.cuadrante?.estado === 'borrador';
   const p = d.profesores.find(x => x.id === quien.id);
   const { activos } = alumnosDe(d, g.id);
   const marcas = sesion ? Object.values(sesion.marcas) : [];
@@ -238,8 +243,9 @@ function TarjetaPase({ d, g, fecha, prog, cm, sesion, futuro, esHoy, onAbrir }: 
       <div className="t"><b>{hora(g.hora_inicio)}</b><span>{hora(g.hora_fin)}</span></div>
       <div className="m">
         <b><NombreGrupo d={d} g={g} /></b>
-        <span>{p ? p.nombre : quien.delCuadrante ? <span className="pill warn">Falta profesor</span> : 'Sin profesor fijo (rotación)'}
+        <span>{p ? p.nombre : quien.delCuadrante ? <span className="pill warn">Falta profesor</span> : esDeRotacion(g) ? 'Rotación: pendiente del cuadrante' : 'Sin profesor fijo'}
           {quien.origen === 'sustituto' && <span className="pill mute">Sustitución</span>}
+          {sinPublicar && <span className="pill warn">Sin publicar</span>}
           {g.pareja_id && !quien.delCuadrante && <span className="pill mute">Rotación semanal</span>}
           {p && !p.activo && <span className="pill warn">Profesor de baja</span>}</span>
         {clase && !sesion?.cancelada && <ContenidoZona clase={clase} />}
