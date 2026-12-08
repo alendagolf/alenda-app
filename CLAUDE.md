@@ -38,6 +38,7 @@ Prevalecen sobre la especificación cuando no coincidan.
 - Supabase: organización «Alenda Golf» (Free), proyecto `alenda-app`, región West EU (París, eu-west-3), referencia `jqjowjwnscgyodjxpfss`. RLS automático activado en tablas nuevas; sin acceso automático de la API a tablas nuevas (se concede en cada migración).
 - Netlify: proyecto `alenda-app` → https://alenda-app.netlify.app, publica automáticamente cada cambio en `main` (configuración en `netlify.toml`).
 - La etiqueta «Powered by Netlify» (proyectos gratuitos creados desde el 19/08/2026) no se puede quitar en el plan gratuito y tapa parte de las pestañas inferiores. Decisión de Juan Pedro: contratar el plan Personal de Netlify (unos 9 $/mes) cuando la app esté terminada; avisarle antes del estreno.
+- Límite del plan gratuito de Netlify: 300 créditos al mes y cada publicación en producción gasta 15 (unas 20 al mes). Se agotaron el 08/12/2026 con 22 envíos a `main` en tres días; la web sigue en línea, pero no se publican cambios nuevos hasta mejorar el plan o empezar el ciclo siguiente. Agrupar los cambios y enviar a `main` lo menos posible (una vez por paso, sin envíos sueltos de notas).
 - La red de las sesiones de Claude no llega a `*.netlify.app` ni a la API de Supabase: Juan Pedro comprueba en su móvil y aplica el SQL a mano.
 
 ## Base de datos
