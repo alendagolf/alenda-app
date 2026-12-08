@@ -184,6 +184,9 @@ function VistaCuadrante({ datos, cal, hoy, onDia, recargar, setMensaje }: {
   const faltan = dias.flatMap(x => x.faltan.map(f => ({ fecha: x.fecha, ...f })));
   const choques = dias.flatMap(x => x.lineas.filter(l => l.profesor && ausente.has(`${x.fecha}|${l.profesor.id}`)).map(l => ({ fecha: x.fecha, l })));
   const tarde = cal.ausencias.filter(esTarde);
+  // Fines de semana con grupos de rotación y nadie que tenga ese día en su rotación (Ajustes → Profesores)
+  const sinRotacion = [6, 7].filter(d => datos.grupos.some(g => g.dia_semana === d && esDeRotacion(g))
+    && !cal.profesores.some(p => p.activo && p.dias_rotacion.includes(d)));
   const sinFila = generado ? dias.filter(x => !x.sinClase).flatMap(x =>
     datos.grupos.filter(g => g.dia_semana === diaSemana(x.fecha) && !cal.cm.clases.has(`${x.fecha}|${g.id}`)).map(g => ({ fecha: x.fecha, g }))) : [];
 
@@ -255,10 +258,14 @@ function VistaCuadrante({ datos, cal, hoy, onDia, recargar, setMensaje }: {
       {error && <p className="error" role="alert">{error}</p>}
     </section>
 
-    {(faltan.length + choques.length + tarde.length + sinFila.length) > 0 && (
+    {(faltan.length + choques.length + tarde.length + sinFila.length + sinRotacion.length) > 0 && (
       <section className="card avisos" aria-label="Avisos del cuadrante">
-        <h3>Avisos <span className="pill warn">{faltan.length + choques.length + tarde.length + sinFila.length}</span></h3>
+        <h3>Avisos <span className="pill warn">{faltan.length + choques.length + tarde.length + sinFila.length + sinRotacion.length}</span></h3>
         <ul className="lista-avisos-cal">
+          {sinRotacion.map(d => <li key={`r${d}`} className="aviso-rotacion"><span>
+            <b>Nadie tiene el {d === 6 ? 'sábado' : 'domingo'} en su rotación</b>
+            Las clases de rotación de los {d === 6 ? 'sábados' : 'domingos'} quedan sin profesor. Ve a Ajustes → Profesores, elige en cada uno su «Rotación de fin de semana», guarda y pulsa otra vez «Generar propuesta».
+          </span></li>)}
           {faltan.map(f => <li key={`f${f.fecha}${f.g.id}`}><button onClick={() => onDia(f.fecha)}>
             <b>{diaLargo(f.fecha)} · {hora(f.g.hora_inicio)}</b><span>{f.bloque}: falta profesor{f.g.pareja_id ? ' (grupo de pareja: el compañero no puede cubrirlo)' : ''}</span></button></li>)}
           {choques.map(c => <li key={`c${c.fecha}${c.l.profesor!.id}`}><button onClick={() => onDia(c.fecha)}>

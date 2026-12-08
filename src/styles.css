@@ -497,3 +497,5 @@ nav.tabs .tab { font-size: 11.5px; }
 .leyenda-publico .nv-punto { margin-right: 0; }
 .leyenda-publico i { width: 14px; height: 10px; border-radius: 3px; }
 .leyenda-publico i.ninos { background: var(--ninos); } .leyenda-publico i.adultos { background: var(--adultos); }
+.lista-avisos-cal li.aviso-rotacion > span { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; font-size: 13px; color: var(--muted); }
+.lista-avisos-cal li.aviso-rotacion b { color: var(--warn, var(--ink)); font-size: 14px; }
