@@ -5,9 +5,10 @@ import { mensajeErrorBD, type ErrorBD } from '../lib/errores';
 import { DIAS, fechaLarga, hoyISO } from '../lib/fechas';
 import { confirmarSalida, useCambiosPendientes } from '../lib/cambiosPendientes';
 import { MARCAS, ORDEN_MARCAS, type Marca, type Sesion } from '../lib/asistencia';
-import { alumnosDe, hora, nombreAlumno, nombreBloque, ordenAlumnos, profesorDe, type AlumnoBreve, type DatosGrupos, type Grupo } from '../lib/grupos';
+import { alumnosDe, coloresGrupo, hora, nombreAlumno, ordenAlumnos, profesorDe, type AlumnoBreve, type DatosGrupos, type Grupo } from '../lib/grupos';
 import { IconoLapiz, IconoQuitar } from './Iconos';
 import { ClaseDeLaSemana } from './FichaVista';
+import NombreGrupo from './NombreGrupo';
 import type { ClaseSemana } from '../lib/programacion';
 
 const ESTADO: Record<string, string> = { espera: 'Lista de espera', baja: 'Baja' };
@@ -75,18 +76,17 @@ export default function HojaPase({ datos, grupo, fecha, sesion, areas, clase, pr
     await onGuardado(cancelada ? `Clase del ${etiqueta.toLowerCase()} marcada como cancelada.` : `Pase de lista del ${etiqueta.toLowerCase()} guardado.`);
   };
 
-  const n = datos.niveles.find(x => x.id === grupo.nivel_id);
   const idProfe = profesorId ? profesorId.id : profesorDe(datos, grupo, fecha);
   const profe = datos.profesores.find(p => p.id === idProfe);
   const firma = sesion?.registrada_por ? datos.profesores.find(p => p.id === sesion.registrada_por)?.nombre : null;
 
   return (
     <div className="hoja-fondo" onClick={e => { if (e.target === e.currentTarget) cerrar(); }}>
-      <div className="hoja" role="dialog" aria-modal="true" aria-labelledby="pase-titulo" style={{ ['--lv' as string]: n?.color } as CSSProperties}>
+      <div className="hoja" role="dialog" aria-modal="true" aria-labelledby="pase-titulo" style={coloresGrupo(datos, grupo) as CSSProperties}>
         <div className="hoja-cab">
           <div>
             <div className="antetitulo">Pase de lista</div>
-            <h2 id="pase-titulo">{hora(grupo.hora_inicio)}–{hora(grupo.hora_fin)} · {nombreBloque(datos, grupo)}</h2>
+            <h2 id="pase-titulo">{hora(grupo.hora_inicio)}–{hora(grupo.hora_fin)} · <NombreGrupo d={datos} g={grupo} /></h2>
             <div className="sm muted"><span className="primera-mayus">{fechaLarga(fecha)}</span> · {profe ? profe.nombre : profesorId?.delCuadrante ? 'Falta profesor en el cuadrante' : 'Sin profesor fijo (rotación)'}</div>
             {firma && <div className="sm muted">Último registro: {firma}</div>}
           </div>

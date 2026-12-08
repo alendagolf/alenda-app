@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { mensajeErrorBD } from '../lib/errores';
 import { DIAS, hoyISO, sumarDias } from '../lib/fechas';
@@ -6,9 +6,10 @@ import { usePerfil } from '../lib/sesion';
 import { useEscuela } from '../lib/escuela';
 import { confirmarSalida, useCambiosPendientes } from '../lib/cambiosPendientes';
 import {
-  PUBLICOS, alumnosDe, companeroDe, etiquetaGrupo, hora, nombreAlumno, nombreBloque, ordenAlumnos, profesorDe, seSolapan,
+  PUBLICOS, alumnosDe, coloresGrupo, companeroDe, etiquetaGrupo, hora, nombreAlumno, nombreBloque, ordenAlumnos, profesorDe, seSolapan,
   type DatosGrupos, type Grupo, type Publico
 } from '../lib/grupos';
+import NombreGrupo from './NombreGrupo';
 import { IconoQuitar } from './Iconos';
 
 type Form = { dia: string; inicio: string; fin: string; nivel_id: string; publico: Publico | ''; profesor_id: string; aforo: string };
@@ -197,12 +198,12 @@ export default function HojaGrupo({ datos, grupoId, diaInicial, onCerrar, onCamb
 
   return (
     <div className="hoja-fondo" onClick={e => { if (e.target === e.currentTarget) cerrar(); }}>
-      <div className="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo" style={{ ['--lv' as string]: n?.color }}>
+      <div className="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo" style={(grupo ? coloresGrupo(datos, grupo) : { ['--lv' as string]: n?.color }) as CSSProperties}>
         <div className="hoja-cab">
           <div>
             <div className="antetitulo">{grupo ? 'Grupo' : 'Crear grupo'}</div>
             <h2 id="hoja-titulo">{titulo}</h2>
-            {grupo && <div className="sm muted">{nombreBloque(datos, grupo)}</div>}
+            {grupo && <div className="sm muted"><NombreGrupo d={datos} g={grupo} /></div>}
           </div>
           <button className="iconbtn" onClick={cerrar} aria-label="Cerrar"><IconoQuitar /></button>
         </div>

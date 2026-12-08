@@ -39,6 +39,15 @@ export const ordenGrupos = (a: Grupo, b: Grupo) =>
 
 export const etiquetaGrupo = (g: Grupo) => `${DIAS[g.dia_semana]} ${hora(g.hora_inicio)}`;
 
+/**
+ * Colores de un grupo: el principal es el del público (niños o adultos, variables CSS --ninos y --adultos)
+ * y el del nivel va en pequeño. Sin público, el principal es el del nivel.
+ */
+export function coloresGrupo(d: Pick<DatosGrupos, 'niveles'>, g: Pick<Grupo, 'nivel_id' | 'publico'>): Record<string, string> {
+  const lv = d.niveles.find(x => x.id === g.nivel_id)?.color ?? 'var(--accent)';
+  return { '--lv': lv, '--pb': g.publico ? `var(--${g.publico})` : lv };
+}
+
 /** «Iniciación · Niños» */
 export function nombreBloque(d: Pick<DatosGrupos, 'niveles'>, g: Grupo) {
   const n = d.niveles.find(x => x.id === g.nivel_id)?.nombre ?? 'Sin nivel';

@@ -5,7 +5,8 @@ import { mensajeErrorBD } from '../lib/errores';
 import { usePerfil } from '../lib/sesion';
 import { IconoAnterior, IconoSiguiente, IconoTelefono } from '../components/Iconos';
 import { diaSemana, fechaLarga, fechaNumerica, hoyISO, sumarDias } from '../lib/fechas';
-import { alumnosDe, hora, nombreAlumno, nombreBloque, useDatosGrupos, type DatosGrupos, type Grupo } from '../lib/grupos';
+import { alumnosDe, coloresGrupo, hora, nombreAlumno, nombreBloque, useDatosGrupos, type DatosGrupos, type Grupo } from '../lib/grupos';
+import NombreGrupo, { LeyendaPublico } from '../components/NombreGrupo';
 import { leerSesionesDia, type Sesion } from '../lib/asistencia';
 import HojaPase from '../components/HojaPase';
 import { ContenidoZona } from '../components/FichaVista';
@@ -185,6 +186,7 @@ function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setF
           <button aria-pressed={ver === 'todos'} onClick={() => setFiltro('todos')}>Todos <span className="tab-n">{delDia.length}</span></button>
         </div>
       )}
+      {lista.length > 0 && <LeyendaPublico />}
       {aviso && <p className="ok-msg" role="status">{aviso}</p>}
       {error ? <>
         <p className="error" role="alert">{error}</p>
@@ -210,7 +212,6 @@ function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setF
 function TarjetaPase({ d, g, fecha, prog, cm, sesion, futuro, esHoy, onAbrir }: {
   d: DatosGrupos; g: Grupo; fecha: string; prog: DatosProgramacion | null; cm: CuadranteMes | null; sesion: Sesion | null; futuro: boolean; esHoy: boolean; onAbrir: () => void;
 }) {
-  const n = d.niveles.find(x => x.id === g.nivel_id);
   const quien = profesorEn(d, cm, g, fecha);
   const p = d.profesores.find(x => x.id === quien.id);
   const { activos } = alumnosDe(d, g.id);
@@ -232,11 +233,11 @@ function TarjetaPase({ d, g, fecha, prog, cm, sesion, futuro, esHoy, onAbrir }: 
         : 'Sin alumnos apuntados';
 
   return (
-    <button className="gcard" style={{ ['--lv' as string]: n?.color ?? 'var(--accent)' } as CSSProperties} onClick={onAbrir}
-      aria-label={`${hora(g.hora_inicio)} ${n?.nombre ?? ''}: abrir pase de lista`}>
+    <button className={`gcard${g.publico ? ' pb' : ''}`} style={coloresGrupo(d, g) as CSSProperties} onClick={onAbrir}
+      aria-label={`${hora(g.hora_inicio)} ${nombreBloque(d, g)}: abrir pase de lista`}>
       <div className="t"><b>{hora(g.hora_inicio)}</b><span>{hora(g.hora_fin)}</span></div>
       <div className="m">
-        <b>{nombreBloque(d, g)}</b>
+        <b><NombreGrupo d={d} g={g} /></b>
         <span>{p ? p.nombre : quien.delCuadrante ? <span className="pill warn">Falta profesor</span> : 'Sin profesor fijo (rotación)'}
           {quien.origen === 'sustituto' && <span className="pill mute">Sustitución</span>}
           {g.pareja_id && !quien.delCuadrante && <span className="pill mute">Rotación semanal</span>}

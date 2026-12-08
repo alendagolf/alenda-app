@@ -2,13 +2,13 @@ import { useState, type CSSProperties } from 'react';
 import { DIAS, DIAS_C, diaSemana, hoyISO } from '../lib/fechas';
 import { usePerfil } from '../lib/sesion';
 import {
-  alumnosDe, duracionMin, formatoHoras, hora, nombreBloque, profesorDe, useDatosGrupos, type DatosGrupos, type Grupo
+  alumnosDe, coloresGrupo, duracionMin, formatoHoras, hora, profesorDe, useDatosGrupos, type DatosGrupos, type Grupo
 } from '../lib/grupos';
+import NombreGrupo, { LeyendaPublico } from '../components/NombreGrupo';
 import HojaGrupo from '../components/HojaGrupo';
 import Parejas from '../components/Parejas';
 import Programacion from '../components/Programacion';
 
-const estiloNivel = (color?: string) => ({ ['--lv' as string]: color ?? 'var(--accent)' }) as CSSProperties;
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Profesor de esta semana (en las parejas de rotación, el que le toca esta semana). */
@@ -20,16 +20,15 @@ function nombreProfesor(d: DatosGrupos, g: Grupo) {
 
 /** Tarjeta de un grupo en la vista «Por día». */
 function TarjetaGrupo({ d, g, onAbrir, esAdmin }: { d: DatosGrupos; g: Grupo; onAbrir: () => void; esAdmin: boolean }) {
-  const n = d.niveles.find(x => x.id === g.nivel_id);
   const { activos } = alumnosDe(d, g.id);
   const prof = nombreProfesor(d, g);
   const completo = activos.length >= g.aforo;
   const nombres = activos.slice(0, 4).map(a => a.nombre).join(', ') + (activos.length > 4 ? ` y ${activos.length - 4} más` : '');
   return (
-    <button className="gcard" style={estiloNivel(n?.color)} onClick={onAbrir}>
+    <button className={`gcard${g.publico ? ' pb' : ''}`} style={coloresGrupo(d, g) as CSSProperties} onClick={onAbrir}>
       <div className="t"><b>{hora(g.hora_inicio)}</b><span>{hora(g.hora_fin)}</span></div>
       <div className="m">
-        <b>{nombreBloque(d, g)}</b>
+        <b><NombreGrupo d={d} g={g} /></b>
         <span>{prof.texto}{prof.pareja && <span className="pill mute">Rotación semanal</span>}{prof.deBaja && <span className="pill warn">Profesor de baja</span>}
           {esAdmin && !g.publico && <span className="pill warn">Indica niños o adultos</span>}
           {!g.sigue_programacion && <span className="pill mute">Fuera de la programación</span>}</span>
@@ -84,7 +83,7 @@ export default function Grupos() {
         {botonNuevo}
       </div>
       {gs.length
-        ? <div className="lista-grupos">{gs.map(g => <TarjetaGrupo key={g.id} d={datos} g={g} esAdmin={esAdmin} onAbrir={() => abrir(g)} />)}</div>
+        ? <><LeyendaPublico /><div className="lista-grupos">{gs.map(g => <TarjetaGrupo key={g.id} d={datos} g={g} esAdmin={esAdmin} onAbrir={() => abrir(g)} />)}</div></>
         : <div className="empty"><b>No hay grupos el {DIAS[dia].toLowerCase()}</b>
             {esAdmin ? 'Pulsa «+ Nuevo grupo» para crear el primero.' : 'Cuando el administrador cree grupos para este día, aparecerán aquí.'}</div>}
     </>;
@@ -119,17 +118,17 @@ export default function Grupos() {
             </dl>
           </section>
         )}
+        <LeyendaPublico />
         <div className="horario">
           {dias.map(d => (
             <section className="hd" key={d} aria-label={DIAS[d]}>
               <h3>{DIAS[d]}</h3>
               {gs.filter(g => g.dia_semana === d).map(g => {
-                const n = datos.niveles.find(x => x.id === g.nivel_id);
                 const p = nombreProfesor(datos, g);
                 return (
-                  <button className="hb" key={g.id} style={estiloNivel(n?.color)} onClick={() => abrir(g)}>
+                  <button className={`hb${g.publico ? ' pb' : ''}`} key={g.id} style={coloresGrupo(datos, g) as CSSProperties} onClick={() => abrir(g)}>
                     <b className="num">{hora(g.hora_inicio)}–{hora(g.hora_fin)}</b>
-                    <span className="lvn">{nombreBloque(datos, g)}</span>
+                    <span className="lvn"><NombreGrupo d={datos} g={g} /></span>
                     <span>{p.deBaja ? `${p.texto} (de baja)` : p.texto} · {alumnosDe(datos, g.id).activos.length}/{g.aforo}</span>
                   </button>
                 );

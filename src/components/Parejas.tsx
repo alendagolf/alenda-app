@@ -5,6 +5,7 @@ import { DIAS, hoyISO, sumarDias } from '../lib/fechas';
 import { usePerfil } from '../lib/sesion';
 import { confirmarSalida, useCambiosPendientes } from '../lib/cambiosPendientes';
 import { hora, nombreBloque, profesorDe, seSolapan, type DatosGrupos, type Grupo, type Pareja } from '../lib/grupos';
+import NombreGrupo from './NombreGrupo';
 import { IconoQuitar } from './Iconos';
 
 const franja = (g: Grupo) => `${DIAS[g.dia_semana]} ${hora(g.hora_inicio)}–${hora(g.hora_fin)}`;
@@ -55,8 +56,7 @@ export default function Parejas({ datos, onCambiado }: { datos: DatosGrupos; onC
           <ul>
             {gs.map(g => (
               <li key={g.id}>
-                <span className="punto" style={{ background: datos.niveles.find(n => n.id === g.nivel_id)?.color }} />
-                <span><b>{nombreBloque(datos, g)}</b><br />
+                <span><b><NombreGrupo d={datos} g={g} /></b><br />
                   <span className="sm muted">Esta semana: {nombre(profesorDe(datos, g, hoy))} · la que viene: {nombre(profesorDe(datos, g, sumarDias(hoy, 7)))}</span></span>
               </li>
             ))}

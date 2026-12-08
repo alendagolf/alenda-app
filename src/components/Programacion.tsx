@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { usePerfil } from '../lib/sesion';
 import { fechaCorta, hoyISO, lunesDe, sumarDias } from '../lib/fechas';
-import { etiquetaCorta, nombreBloque, type DatosGrupos } from '../lib/grupos';
+import { coloresGrupo, etiquetaCorta, nombreBloque, type DatosGrupos } from '../lib/grupos';
 import {
   bloquesDe, claseSemana, claveBloque, useProgramacion, type Bloque, type Contenido, type DatosProgramacion
 } from '../lib/programacion';
@@ -76,8 +76,8 @@ export default function Programacion({ datos }: { datos: DatosGrupos }) {
                 const n = datos.niveles.find(x => x.id === b.nivel_id);
                 return (
                   <tr key={claveBloque(b)}>
-                    <th scope="row" className="bloque" style={{ ['--lv' as string]: n?.color } as CSSProperties}>
-                      {n?.nombre ?? 'Sin nivel'}<span>{b.publico === 'ninos' ? 'Niños' : 'Adultos'}</span>
+                    <th scope="row" className="bloque" style={coloresGrupo(datos, b) as CSSProperties}>
+                      <span className="nv-linea"><i className="nv-punto" aria-hidden="true" />{n?.nombre ?? 'Sin nivel'}</span><span className={`pb-txt ${b.publico}`}>{b.publico === 'ninos' ? 'Niños' : 'Adultos'}</span>
                     </th>
                     {semanas.map(s => {
                       const c = claseSemana(prog, datos.niveles, b, s);

@@ -12,6 +12,7 @@
   --ok: #2C7A4C; --ok-soft: #DFF0E5;
   --bad: #B5392C; --bad-soft: #F7E1DD;
   --warn: #9C6710; --warn-soft: #F4E9D2;
+  --ninos: #D9467C; --adultos: #3C5A80;   /* color principal de los grupos: niños y adultos */
   --shadow: 0 1px 2px rgba(18, 30, 24, .05), 0 6px 18px rgba(18, 30, 24, .06);
   --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
   --body: 'Figtree', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -22,6 +23,7 @@
     --bg: #0E1512; --surface: #17201C; --surface-2: #1C2722; --ink: #E8EEEA; --muted: #9AA8A0; --line: #2A3631;
     --accent: #62BB92; --accent-ink: #0B1410; --accent-soft: #1D3329;
     --ok: #66C690; --ok-soft: #1B3325; --bad: #F08B7F; --bad-soft: #3B2320; --warn: #E3B55A; --warn-soft: #382D17;
+    --ninos: #F27EA6; --adultos: #8DAEDB;
     --shadow: none; color-scheme: dark;
   }
 }
@@ -29,6 +31,7 @@
   --bg: #0E1512; --surface: #17201C; --surface-2: #1C2722; --ink: #E8EEEA; --muted: #9AA8A0; --line: #2A3631;
   --accent: #62BB92; --accent-ink: #0B1410; --accent-soft: #1D3329;
   --ok: #66C690; --ok-soft: #1B3325; --bad: #F08B7F; --bad-soft: #3B2320; --warn: #E3B55A; --warn-soft: #382D17;
+  --ninos: #F27EA6; --adultos: #8DAEDB;
   --shadow: none; color-scheme: dark;
 }
 
@@ -211,7 +214,7 @@ textarea.inp { resize: vertical; line-height: 1.45; font-size: 15px; }
   display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px 12px 0;
   position: relative; overflow: hidden; color: var(--ink);
 }
-.gcard::before, .hb::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--lv, var(--accent)); }
+.gcard::before, .hb::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--pb, var(--lv, var(--accent))); }
 .gcard .t { padding-left: 16px; }
 .gcard .t b { display: block; font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
 .gcard .t span { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -220,7 +223,7 @@ textarea.inp { resize: vertical; line-height: 1.45; font-size: 15px; }
 .gcard .m > span { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gcard .r { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 .bar { height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
-.bar i { display: block; height: 100%; background: var(--lv, var(--accent)); }
+.bar i { display: block; height: 100%; background: var(--pb, var(--lv, var(--accent))); }
 .names { font-size: 12.5px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .occ { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .occ.full { color: var(--bad); }
@@ -246,7 +249,7 @@ textarea.inp { resize: vertical; line-height: 1.45; font-size: 15px; }
 }
 .hoja-cab {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 12px;
-  background: var(--surface); border-bottom: 1px solid var(--line); border-top: 5px solid var(--lv, var(--accent));
+  background: var(--surface); border-bottom: 1px solid var(--line); border-top: 5px solid var(--pb, var(--lv, var(--accent)));
 }
 .hoja-cab h2 { font-size: 20px; }
 .antetitulo { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
@@ -397,7 +400,7 @@ textarea.inp { resize: vertical; line-height: 1.45; font-size: 15px; }
 .prog-tabla thead th.actual { color: var(--accent); }
 .prog-tabla th.bloque {
   position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; padding: 6px 8px 6px 12px;
-  min-width: 104px; max-width: 120px; font-size: 13px; font-weight: 700; color: var(--ink); box-shadow: inset 4px 0 0 var(--lv, transparent);
+  min-width: 104px; max-width: 120px; font-size: 13px; font-weight: 700; color: var(--ink); box-shadow: inset 4px 0 0 var(--pb, var(--lv, transparent));
 }
 .prog-tabla thead th.bloque { color: var(--muted); box-shadow: none; }
 .prog-tabla th.bloque span { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
@@ -456,7 +459,7 @@ nav.tabs .tab { font-size: 11.5px; }
   position: relative; overflow: hidden; background: var(--surface); border-radius: 12px; padding: 10px 12px 10px 16px;
   display: flex; flex-direction: column; gap: 4px; font-size: 14px;
 }
-.clases-dia li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--lv, var(--accent)); }
+.clases-dia li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--pb, var(--lv, var(--accent))); }
 .clases-dia li > span { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .clases-dia.admin .inp { background: var(--surface-2); }
 .lista-simple.ausencias { list-style: none; padding: 0; gap: 6px; }
@@ -472,3 +475,25 @@ nav.tabs .tab { font-size: 11.5px; }
 .aviso-cal { background: var(--warn-soft); box-shadow: none; gap: 8px; }
 .aviso-cal p { color: var(--ink); }
 .aviso-cal .btn { align-self: flex-start; text-decoration: none; }
+
+/* ---------- Colores de los grupos: principal según niños o adultos, punto pequeño con el color del nivel ---------- */
+.gcard.pb, .hb.pb, .clases-dia li.pb { background: color-mix(in srgb, var(--pb) 7%, var(--surface)); }
+.nombre-grupo { display: inline; }
+.nv-punto {
+  display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--lv, var(--muted));
+  margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 1.5px var(--surface);
+}
+.pb-txt { font-weight: 800; }
+.pb-txt.ninos { color: var(--ninos); }
+.pb-txt.adultos { color: var(--adultos); }
+.prog-tabla th.bloque .nv-punto { width: 8px; height: 8px; margin-right: 5px; }
+.prog-tabla th.bloque span.pb-txt { font-weight: 700; }
+.prog-tabla th.bloque span.pb-txt.ninos { color: var(--ninos); }
+.prog-tabla th.bloque span.pb-txt.adultos { color: var(--adultos); }
+.prog-tabla th.bloque span.nv-linea { display: flex; align-items: center; font-size: inherit; font-weight: inherit; color: inherit; }
+.prog-tabla th.bloque .nv-linea .nv-punto { flex: none; }
+.leyenda-publico { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); }
+.leyenda-publico span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda-publico .nv-punto { margin-right: 0; }
+.leyenda-publico i { width: 14px; height: 10px; border-radius: 3px; }
+.leyenda-publico i.ninos { background: var(--ninos); } .leyenda-publico i.adultos { background: var(--adultos); }

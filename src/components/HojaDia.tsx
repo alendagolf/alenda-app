@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { mensajeErrorBD } from '../lib/errores';
 import { diaSemana, fechaLarga, fechaNumerica, hoyISO } from '../lib/fechas';
-import { companeroDe, hora, nombreBloque, type DatosGrupos } from '../lib/grupos';
+import { coloresGrupo, companeroDe, hora, nombreBloque, type DatosGrupos } from '../lib/grupos';
+import NombreGrupo from './NombreGrupo';
 import { claseDeGrupo, type DatosProgramacion } from '../lib/programacion';
 import {
   esDeRotacion, esTarde, fechaMadrid, libresPara, limiteAusencias, motivoSinClase, primerDiaMes, profesorEn, soloMes,
@@ -89,9 +90,9 @@ export default function HojaDia({ datos, cal, prog, fecha, perfilId, modo, onCer
               {mias.map(({ g, p }) => {
                 const clase = claseDeGrupo(prog, datos, g, fecha);
                 return (
-                  <li key={g.id} style={{ ['--lv' as string]: datos.niveles.find(n => n.id === g.nivel_id)?.color } as CSSProperties}>
+                  <li key={g.id} className={g.publico ? 'pb' : undefined} style={coloresGrupo(datos, g) as CSSProperties}>
                     <b className="num">{hora(g.hora_inicio)}–{hora(g.hora_fin)}</b>
-                    <span>{nombreBloque(datos, g)}{p.origen === 'sustituto' && <span className="pill mute">Sustitución</span>}</span>
+                    <span><NombreGrupo d={datos} g={g} />{p.origen === 'sustituto' && <span className="pill mute">Sustitución</span>}</span>
                     {clase && <ContenidoZona clase={clase} />}
                   </li>
                 );
@@ -160,9 +161,9 @@ export default function HojaDia({ datos, cal, prog, fecha, perfilId, modo, onCer
               const otroDePareja = companero ? profesorEn(datos, cm, companero, fecha, true).id : null;
               const ausenteAsignado = fila.profesor_id && ausentes.has(fila.profesor_id);
               return (
-                <li key={g.id} style={{ ['--lv' as string]: datos.niveles.find(n => n.id === g.nivel_id)?.color } as CSSProperties}>
+                <li key={g.id} className={g.publico ? 'pb' : undefined} style={coloresGrupo(datos, g) as CSSProperties}>
                   <b className="num">{hora(g.hora_inicio)}–{hora(g.hora_fin)}</b>
-                  <span>{nombreBloque(datos, g)}{g.pareja_id && <span className="pill mute">Pareja</span>}{esDeRotacion(g) && <span className="pill mute">Rotación</span>}</span>
+                  <span><NombreGrupo d={datos} g={g} />{g.pareja_id && <span className="pill mute">Pareja</span>}{esDeRotacion(g) && <span className="pill mute">Rotación</span>}</span>
                   <select className="inp" aria-label={`Profesor de ${hora(g.hora_inicio)} ${nombreBloque(datos, g)}`} value={fila.profesor_id ?? ''}
                     disabled={ocupado || !generado} onChange={e => cambiarProfesor(g.id, e.target.value, fila)}>
                     <option value="">— Falta profesor —</option>
