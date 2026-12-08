@@ -5,11 +5,13 @@ import { mensajeErrorBD } from '../lib/errores';
 import { usePerfil } from '../lib/sesion';
 import { IconoAnterior, IconoSiguiente, IconoTelefono } from '../components/Iconos';
 import { diaSemana, fechaLarga, fechaNumerica, hoyISO, sumarDias } from '../lib/fechas';
-import { alumnosDe, hora, nombreAlumno, nombreBloque, profesorDe, useDatosGrupos, type DatosGrupos, type Grupo } from '../lib/grupos';
+import { alumnosDe, hora, nombreAlumno, nombreBloque, useDatosGrupos, type DatosGrupos, type Grupo } from '../lib/grupos';
 import { leerSesionesDia, type Sesion } from '../lib/asistencia';
 import HojaPase from '../components/HojaPase';
 import { ContenidoZona } from '../components/FichaVista';
 import { claseDeGrupo, useProgramacion, type DatosProgramacion } from '../lib/programacion';
+import { primerDiaMes, profesorEn, useCuadranteMes, type CuadranteMes } from '../lib/calendario';
+import AvisoCuadrante from '../components/AvisoCuadrante';
 
 type Aviso = { alumno_id: string; faltas: number; ultima_clase: string };
 type Resumen = { porcentaje_30_dias: number | null };
@@ -63,6 +65,7 @@ export default function Hoy() {
   const escuela = useDatosEscuela();
   const dia = useSesionesDia(fecha);
   const { programacion } = useProgramacion();   // si falla, «Hoy» sigue funcionando sin el contenido de la semana
+  const { cm } = useCuadranteMes(primerDiaMes(fecha));   // cuadrante publicado del mes (si no hay, profesor fijo o de pareja)
   const [filtro, setFiltro] = useState<'mios' | 'todos' | null>(null);
   const [pase, setPase] = useState<string | null>(null);   // id del grupo con la hoja abierta
   const [aviso, setAviso] = useState<string | null>(null);
@@ -84,13 +87,15 @@ export default function Hoy() {
         <button className="iconbtn" onClick={() => cambiarFecha(sumarDias(fecha, 1))} aria-label="Día siguiente"><IconoSiguiente /></button>
       </div>
 
+      {esHoy && <AvisoCuadrante hoy={hoy} admin={perfil.rol === 'admin'} perfilId={perfil.id} />}
+
       {error ? <>
         <p className="error" role="alert">{error}</p>
         <button className="btn sm ghost" onClick={recargar}>Reintentar</button>
       </> : !datos ? <p className="muted">Cargando…</p> : <>
         <Indicadores d={datos} asistencia={escuela.resumen?.porcentaje_30_dias ?? null} />
         <GruposDelDia d={datos} fecha={fecha} hoy={hoy} sesiones={dia.sesiones} error={dia.error} reintentar={dia.recargar}
-          filtro={filtro} setFiltro={setFiltro} perfilId={perfil.id} prog={programacion} onAbrir={g => { setAviso(null); setPase(g.id); }} aviso={aviso} />
+          filtro={filtro} setFiltro={setFiltro} perfilId={perfil.id} prog={programacion} cm={cm} onAbrir={g => { setAviso(null); setPase(g.id); }} aviso={aviso} />
         <Avisos d={datos} avisos={escuela.avisos} />
       </>}
 
@@ -99,7 +104,7 @@ export default function Hoy() {
         if (!g) return null;
         return (
           <HojaPase datos={datos} grupo={g} fecha={fecha} sesion={dia.sesiones.get(g.id) ?? null} areas={escuela.areas}
-            clase={claseDeGrupo(programacion, datos, g, fecha)}
+            clase={claseDeGrupo(programacion, datos, g, fecha)} profesorId={profesorEn(datos, cm, g, fecha)}
             onCerrar={() => setPase(null)}
             onGuardado={async texto => { await Promise.all([dia.recargar(), escuela.recargar()]); setPase(null); setAviso(texto); }} />
         );
@@ -154,12 +159,15 @@ function Avisos({ d, avisos }: { d: DatosGrupos; avisos: Aviso[] }) {
   );
 }
 
-function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setFiltro, perfilId, prog, onAbrir, aviso }: {
+function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setFiltro, perfilId, prog, cm, onAbrir, aviso }: {
   d: DatosGrupos; fecha: string; hoy: string; sesiones: Map<string, Sesion> | null; error: string | null; reintentar: () => void; prog: DatosProgramacion | null;
+  cm: CuadranteMes | null;
   filtro: 'mios' | 'todos' | null; setFiltro: (f: 'mios' | 'todos') => void; perfilId: string; onAbrir: (g: Grupo) => void; aviso: string | null;
 }) {
-  const delDia = d.grupos.filter(g => g.dia_semana === diaSemana(fecha));
-  const mios = delDia.filter(g => profesorDe(d, g, fecha) === perfilId);
+  // Día sin clases según el cuadrante publicado (festivo o cierre)
+  const cerrado = cm?.cuadrante?.estado === 'publicado' && cm.cuadrante.sin_clase.includes(fecha);
+  const delDia = cerrado ? [] : d.grupos.filter(g => g.dia_semana === diaSemana(fecha));
+  const mios = delDia.filter(g => profesorEn(d, cm, g, fecha).id === perfilId);
   // Si el profesor tiene grupos ese día, ve primero los suyos
   const ver = filtro ?? (mios.length ? 'mios' : 'todos');
   const lista = ver === 'mios' ? mios : delDia;
@@ -181,7 +189,9 @@ function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setF
       {error ? <>
         <p className="error" role="alert">{error}</p>
         <button className="btn sm ghost" onClick={reintentar}>Reintentar</button>
-      </> : !delDia.length ? (
+      </> : cerrado ? (
+        <div className="empty"><b>Día sin clases</b>Así está marcado en el cuadrante del mes (festivo o cierre).</div>
+      ) : !delDia.length ? (
         <div className="empty">
           <b>{d.grupos.length ? 'No hay grupos este día' : 'Todavía no hay grupos creados'}</b>
           {d.grupos.length ? 'Usa las flechas para ir a otro día.' : 'Aquí aparecerán los grupos de cada día con su pase de lista.'}
@@ -190,18 +200,19 @@ function GruposDelDia({ d, fecha, hoy, sesiones, error, reintentar, filtro, setF
         <div className="empty"><b>No tienes grupos asignados este día</b>Pulsa «Todos» para ver los grupos de la escuela y pasar lista a cualquiera.</div>
       ) : !sesiones ? <p className="muted">Cargando pases de lista…</p> : (
         <div className="lista-grupos">
-          {lista.map(g => <TarjetaPase key={g.id} d={d} g={g} fecha={fecha} prog={prog} sesion={sesiones.get(g.id) ?? null} futuro={fecha > hoy} esHoy={fecha === hoy} onAbrir={() => onAbrir(g)} />)}
+          {lista.map(g => <TarjetaPase key={g.id} d={d} g={g} fecha={fecha} prog={prog} cm={cm} sesion={sesiones.get(g.id) ?? null} futuro={fecha > hoy} esHoy={fecha === hoy} onAbrir={() => onAbrir(g)} />)}
         </div>
       )}
     </section>
   );
 }
 
-function TarjetaPase({ d, g, fecha, prog, sesion, futuro, esHoy, onAbrir }: {
-  d: DatosGrupos; g: Grupo; fecha: string; prog: DatosProgramacion | null; sesion: Sesion | null; futuro: boolean; esHoy: boolean; onAbrir: () => void;
+function TarjetaPase({ d, g, fecha, prog, cm, sesion, futuro, esHoy, onAbrir }: {
+  d: DatosGrupos; g: Grupo; fecha: string; prog: DatosProgramacion | null; cm: CuadranteMes | null; sesion: Sesion | null; futuro: boolean; esHoy: boolean; onAbrir: () => void;
 }) {
   const n = d.niveles.find(x => x.id === g.nivel_id);
-  const p = d.profesores.find(x => x.id === profesorDe(d, g, fecha));
+  const quien = profesorEn(d, cm, g, fecha);
+  const p = d.profesores.find(x => x.id === quien.id);
   const { activos } = alumnosDe(d, g.id);
   const marcas = sesion ? Object.values(sesion.marcas) : [];
   const presentes = marcas.filter(m => m === 'P').length;
@@ -226,7 +237,9 @@ function TarjetaPase({ d, g, fecha, prog, sesion, futuro, esHoy, onAbrir }: {
       <div className="t"><b>{hora(g.hora_inicio)}</b><span>{hora(g.hora_fin)}</span></div>
       <div className="m">
         <b>{nombreBloque(d, g)}</b>
-        <span>{p ? p.nombre : 'Sin profesor fijo (rotación)'}{g.pareja_id && <span className="pill mute">Rotación semanal</span>}
+        <span>{p ? p.nombre : quien.delCuadrante ? <span className="pill warn">Falta profesor</span> : 'Sin profesor fijo (rotación)'}
+          {quien.origen === 'sustituto' && <span className="pill mute">Sustitución</span>}
+          {g.pareja_id && !quien.delCuadrante && <span className="pill mute">Rotación semanal</span>}
           {p && !p.activo && <span className="pill warn">Profesor de baja</span>}</span>
         {clase && !sesion?.cancelada && <ContenidoZona clase={clase} />}
         <div className="names">{detalle}</div>

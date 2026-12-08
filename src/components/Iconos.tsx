@@ -10,6 +10,9 @@ export const IconoAlumnos = () => (
 export const IconoGrupos = () => (
   <svg {...base}><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" /></svg>
 );
+export const IconoCalendario = () => (
+  <svg {...base}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /><path d="M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01" strokeWidth={2.6} /></svg>
+);
 export const IconoEvaluar = () => (
   <svg {...base}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 2.5h6v3H9z" /><path d="M8.5 11h7M8.5 15h4.5" /></svg>
 );

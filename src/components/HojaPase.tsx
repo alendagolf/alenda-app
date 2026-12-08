@@ -13,8 +13,9 @@ import type { ClaseSemana } from '../lib/programacion';
 const ESTADO: Record<string, string> = { espera: 'Lista de espera', baja: 'Baja' };
 
 /** Hoja inferior para pasar lista a un grupo en una fecha. Cualquier profesor del equipo puede pasar lista. */
-export default function HojaPase({ datos, grupo, fecha, sesion, areas, clase, onCerrar, onGuardado }: {
+export default function HojaPase({ datos, grupo, fecha, sesion, areas, clase, profesorId, onCerrar, onGuardado }: {
   datos: DatosGrupos; grupo: Grupo; fecha: string; sesion: Sesion | null; areas: string[]; clase: ClaseSemana | null;
+  profesorId?: { id: string | null; delCuadrante: boolean };   // profesor del cuadrante publicado (si lo hay)
   onCerrar: () => void; onGuardado: (texto: string) => Promise<void>;
 }) {
   const editable = fecha <= hoyISO();
@@ -75,7 +76,8 @@ export default function HojaPase({ datos, grupo, fecha, sesion, areas, clase, on
   };
 
   const n = datos.niveles.find(x => x.id === grupo.nivel_id);
-  const profe = datos.profesores.find(p => p.id === profesorDe(datos, grupo, fecha));
+  const idProfe = profesorId ? profesorId.id : profesorDe(datos, grupo, fecha);
+  const profe = datos.profesores.find(p => p.id === idProfe);
   const firma = sesion?.registrada_por ? datos.profesores.find(p => p.id === sesion.registrada_por)?.nombre : null;
 
   return (
@@ -85,7 +87,7 @@ export default function HojaPase({ datos, grupo, fecha, sesion, areas, clase, on
           <div>
             <div className="antetitulo">Pase de lista</div>
             <h2 id="pase-titulo">{hora(grupo.hora_inicio)}–{hora(grupo.hora_fin)} · {nombreBloque(datos, grupo)}</h2>
-            <div className="sm muted"><span className="primera-mayus">{fechaLarga(fecha)}</span> · {profe ? profe.nombre : 'Sin profesor fijo (rotación)'}</div>
+            <div className="sm muted"><span className="primera-mayus">{fechaLarga(fecha)}</span> · {profe ? profe.nombre : profesorId?.delCuadrante ? 'Falta profesor en el cuadrante' : 'Sin profesor fijo (rotación)'}</div>
             {firma && <div className="sm muted">Último registro: {firma}</div>}
           </div>
           <button className="iconbtn" onClick={cerrar} aria-label="Cerrar"><IconoQuitar /></button>

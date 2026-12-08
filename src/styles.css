@@ -420,3 +420,55 @@ textarea.inp { resize: vertical; line-height: 1.45; font-size: 15px; }
 .fichas-contenido li:first-child .ficha-item { border-top: 0; }
 .ficha-item b { font-size: 15px; }
 .ficha-item span { font-size: 13px; color: var(--muted); }
+
+/* ---------- Calendario y cuadrante (paso 5b.3) ---------- */
+nav.tabs .tab { font-size: 11.5px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 8px; }
+.cal-cab { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 2px 0 4px; }
+.cal-cab.finde { color: var(--accent); }
+.cal-dia {
+  min-height: 52px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); padding: 4px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; color: var(--ink);
+}
+.cal-dia b { font-size: 14px; }
+.cal-dia span { font-size: 10.5px; font-weight: 700; line-height: 1.1; text-align: center; }
+.cal-dia.finde { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.cal-dia.hoy { outline: 2px solid var(--accent); outline-offset: -1px; }
+.cal-dia.ok { background: var(--ok-soft); } .cal-dia.ok span { color: var(--ok); }
+.cal-dia.bad { background: var(--bad-soft); } .cal-dia.bad span { color: var(--bad); }
+.cal-dia.warn { background: var(--warn-soft); } .cal-dia.warn span { color: var(--warn); }
+.cal-dia.rot span { color: var(--accent); }
+.cal-dia.mute { opacity: .55; } .cal-dia.mute span { color: var(--muted); }
+.leyenda-cal { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: -6px; }
+.leyenda-cal span { display: inline-flex; align-items: center; gap: 5px; }
+.leyenda-cal i { width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface-2); }
+.leyenda-cal i.ok { background: var(--ok-soft); border-color: var(--ok); }
+.leyenda-cal i.bad { background: var(--bad-soft); border-color: var(--bad); }
+.leyenda-cal i.warn { background: var(--warn-soft); border-color: var(--warn); }
+.leyenda-cal i.rot { border-color: var(--accent); }
+.leyenda-cal i.mute { opacity: .55; }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.botones .btn { flex: 1 1 140px; }
+.estado-mes { gap: 8px; }
+.banner.aus { background: var(--bad-soft); } .banner.aus b { color: var(--bad); }
+.clases-dia { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.clases-dia li {
+  position: relative; overflow: hidden; background: var(--surface); border-radius: 12px; padding: 10px 12px 10px 16px;
+  display: flex; flex-direction: column; gap: 4px; font-size: 14px;
+}
+.clases-dia li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--lv, var(--accent)); }
+.clases-dia li > span { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.clases-dia.admin .inp { background: var(--surface-2); }
+.lista-simple.ausencias { list-style: none; padding: 0; gap: 6px; }
+.lista-simple.ausencias li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lista-simple .pill { margin-left: 6px; }
+.lista-avisos-cal { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lista-avisos-cal button {
+  width: 100%; text-align: left; border: 0; background: none; padding: 8px 0; border-top: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 2px; color: var(--ink);
+}
+.lista-avisos-cal li:first-child button { border-top: 0; }
+.lista-avisos-cal button span { font-size: 13px; color: var(--muted); }
+.aviso-cal { background: var(--warn-soft); box-shadow: none; gap: 8px; }
+.aviso-cal p { color: var(--ink); }
+.aviso-cal .btn { align-self: flex-start; text-decoration: none; }
