@@ -500,3 +500,24 @@ nav.tabs .tab { font-size: 11.5px; }
 .lista-avisos-cal li.aviso-rotacion > span { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; font-size: 13px; color: var(--muted); }
 .lista-avisos-cal li.aviso-rotacion b { color: var(--warn, var(--ink)); font-size: 14px; }
 .nota-borrador { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--ink); }
+
+/* ---------- Alumnos en Excel (Ajustes) ---------- */
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.card h4 { margin: 4px 0 0; font-size: 14.5px; }
+.fila-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+label.btn { cursor: pointer; }
+label.btn.deshabilitado { opacity: .45; pointer-events: none; }
+.pasos-imp { margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.excel details > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink); }
+.excel details.pegar[open] { display: flex; flex-direction: column; gap: 8px; }
+.excel details.pegar textarea { font-family: inherit; font-size: 13px; }
+.columnas-imp { display: flex; flex-direction: column; gap: 8px; }
+.col-imp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.col-imp > span { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.col-imp > span i { font-style: normal; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col-imp .inp { padding: 8px 10px; font-size: 14px; }
+.resumen-imp { display: flex; flex-wrap: wrap; gap: 6px; }
+.bloque-imp { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.lista-imp { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; max-height: 320px; overflow: auto; }
+.lista-imp li { padding: 6px 0; border-top: 1px solid var(--line); }
+.lista-imp .num { display: inline-block; min-width: 54px; color: var(--muted); font-size: 12.5px; }

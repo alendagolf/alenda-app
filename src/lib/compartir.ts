@@ -30,6 +30,24 @@ export async function compartirImagen(imagen: Blob, nombre: string): Promise<Res
   return 'descargado';
 }
 
+/**
+ * Guarda un archivo (Excel o CSV). En el móvil abre el menú «Compartir» (Guardar en Archivos, WhatsApp, correo…);
+ * en el ordenador, lo descarga.
+ */
+export async function guardarArchivo(datos: Blob, nombre: string, tipo: string): Promise<Resultado> {
+  const archivo = new File([datos], nombre, { type: tipo });
+  const tactil = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  if (tactil && navigator.canShare?.({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo] }); return 'compartido'; }
+    catch (e) { if (cancelado(e)) return 'cancelado'; }
+  }
+  const url = URL.createObjectURL(archivo);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return 'descargado';
+}
+
 // Colores de la marca (siempre en claro, para que se lea bien en WhatsApp)
 const VERDE = '#1D5842', FONDO = '#F2F0E9', TINTA = '#1B2420', SUAVE = '#5E6B64', LINEA = '#DAD6CA', FINDE = '#E4EDE7', AVISO = '#A4580B';
 
