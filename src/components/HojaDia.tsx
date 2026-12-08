@@ -2,11 +2,11 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { mensajeErrorBD } from '../lib/errores';
 import { diaSemana, fechaLarga, fechaNumerica, hoyISO } from '../lib/fechas';
-import { coloresGrupo, companeroDe, hora, nombreBloque, type DatosGrupos } from '../lib/grupos';
+import { coloresGrupo, companeroDe, hora, nombreBloque, seSolapan, type DatosGrupos } from '../lib/grupos';
 import NombreGrupo from './NombreGrupo';
 import { claseDeGrupo, type DatosProgramacion } from '../lib/programacion';
 import {
-  esDeRotacion, esTarde, fechaMadrid, libresPara, limiteAusencias, motivoSinClase, primerDiaMes, profesorEn, soloMes,
+  esDeRotacion, esTarde, fechaMadrid, libresPara, pasariaDeSeguidas, limiteAusencias, motivoSinClase, primerDiaMes, profesorEn, soloMes,
   type Ausencia, type ClaseCuadrante, type DatosCalendario, type Origen
 } from '../lib/calendario';
 import { IconoQuitar } from './Iconos';
@@ -168,7 +168,9 @@ export default function HojaDia({ datos, cal, prog, fecha, perfilId, modo, onCer
                     disabled={ocupado || !generado} onChange={e => cambiarProfesor(g.id, e.target.value, fila)}>
                     <option value="">— Falta profesor —</option>
                     {libres.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                    {otros.map(p => <option key={p.id} value={p.id}>{p.nombre} ({ausentes.has(p.id) ? 'ausente' : 'ocupado a esa hora'})</option>)}
+                    {otros.map(p => <option key={p.id} value={p.id}>{p.nombre} ({ausentes.has(p.id) ? 'ausente'
+                      : pasariaDeSeguidas(datos, filas, g, p.id) && !filas.some(f => f.profesor_id === p.id && f.grupo_id !== g.id && seSolapan(datos.grupos.find(x => x.id === f.grupo_id)!, g))
+                        ? 'más de 4 h seguidas' : 'ocupado a esa hora'})</option>)}
                   </select>
                   {!fila.profesor_id && <span className="sm aviso-txt">
                     Falta sustituto.{companero && otroDePareja ? ` ${nombre(otroDePareja)} da el otro grupo de la pareja a la misma hora y no puede cubrirlo.` : ''}

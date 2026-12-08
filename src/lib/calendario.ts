@@ -94,8 +94,25 @@ type Tramo = { ini: number; fin: number };
 const tramo = (g: Grupo): Tramo => ({ ini: minutos(g.hora_inicio), fin: minutos(g.hora_fin) });
 const chocan = (a: Tramo, b: Tramo) => a.ini < b.fin && b.ini < a.fin;
 
+/** Un profesor no da más de 4 horas de grupos seguidas (un descanso de 30 minutos o más corta la racha). */
+export const MAX_SEGUIDAS_MIN = 240;
+const DESCANSO_MIN = 30;
+function rachaMax(ts: Tramo[]): number {
+  const o = [...ts].sort((a, b) => a.ini - b.ini);
+  let max = 0, ini = 0, fin = -Infinity;
+  for (const t of o) {
+    if (t.ini - fin >= DESCANSO_MIN) { ini = t.ini; fin = t.fin; } else fin = Math.max(fin, t.fin);
+    max = Math.max(max, fin - ini);
+  }
+  return max;
+}
+/** Minutos de la racha más larga de clases seguidas de unos grupos. */
+export const rachaDeGrupos = (gs: Grupo[]) => rachaMax(gs.map(tramo));
+
 /** Clave del bloque de un grupo (nivel + público); los grupos sin público van solos. */
 export const claveDeGrupo = (g: Grupo) => (g.publico ? `${g.nivel_id}|${g.publico}` : `grupo:${g.id}`);
+
+type Unidad = { clave: string; grupos: Grupo[]; tramos: Tramo[]; total: number };
 
 /** Unidades de reparto de un día: los grupos de un mismo bloque, hora tras hora. Si dos coinciden a la vez, van en unidades distintas. */
 function unidadesDelDia(grupos: Grupo[]) {
@@ -104,14 +121,22 @@ function unidadesDelDia(grupos: Grupo[]) {
     const k = claveDeGrupo(g);
     porBloque.set(k, [...(porBloque.get(k) ?? []), g]);
   }
-  const unidades: { clave: string; grupos: Grupo[]; tramos: Tramo[] }[] = [];
+  const unidades: Unidad[] = [];
   for (const [k, lista] of porBloque) {
     const carriles: Grupo[][] = [];
     for (const g of lista) {
       const libre = carriles.find(c => !seSolapan(c[c.length - 1], g));
       if (libre) libre.push(g); else carriles.push([g]);
     }
-    for (const c of carriles) unidades.push({ clave: k, grupos: c, tramos: c.map(tramo) });
+    // Un carril de más de 4 h seguidas se parte: nadie puede darlo entero
+    for (const c of carriles) {
+      let trozo: Grupo[] = [];
+      for (const g of c) {
+        if (trozo.length && rachaDeGrupos([...trozo, g]) > MAX_SEGUIDAS_MIN) { unidades.push({ clave: k, grupos: trozo, tramos: trozo.map(tramo), total: trozo.length }); trozo = []; }
+        trozo.push(g);
+      }
+      if (trozo.length) unidades.push({ clave: k, grupos: trozo, tramos: trozo.map(tramo), total: trozo.length });
+    }
   }
   return unidades.sort((a, b) => a.tramos[0].ini - b.tramos[0].ini);
 }
@@ -121,6 +146,7 @@ const P_SIN_PROFESOR = 1000;   // una clase sin profesor
 const P_PROFESOR_MAS = 100;    // un profesor más trabajando ese día
 const P_DIA_TRABAJADO = 30;    // por cada fin de semana que ya ha trabajado ese mes (reparto equilibrado)
 const P_MISMO_BLOQUE = 40;     // repetir el bloque del fin de semana anterior
+const P_PARTIR_BLOQUE = 60;    // un bloque del día repartido entre dos profesores
 const P_HUECO_MIN = 0.2;       // por minuto de hueco entre clases del mismo profesor
 const P_EXCESO_MIN = 0.5;      // por minuto por encima de 4 horas
 
@@ -128,7 +154,8 @@ const P_EXCESO_MIN = 0.5;      // por minuto por encima de 4 horas
  * Propuesta de cuadrante del mes.
  *  · Entre semana: el profesor fijo de cada grupo o el que toca en la pareja de rotación.
  *  · Sábado y domingo: los grupos sin profesor fijo se reparten por bloques entre los profesores que
- *    tienen ese día en su rotación, con el menor número de profesores, horas seguidas (mejor 3-4 h),
+ *    tienen ese día en su rotación, con el menor número de profesores, horas seguidas (mejor 3-4 h y
+ *    nunca más de 4 h seguidas),
  *    días equilibrados en el mes y cambiando de bloque respecto al fin de semana anterior.
  *  · Si el profesor está ausente, la clase queda sin profesor (falta sustituto).
  */
@@ -173,54 +200,79 @@ export function generarPropuesta(e: EntradaPropuesta): ClaseCuadrante[] {
     }
     if (!rotacion.length) continue;
 
-    const unidades = unidadesDelDia(rotacion);
     const candidatos = e.profesores
       .filter(p => p.activo && p.dias_rotacion.includes(dia) && puede(p.id, fecha))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     const previos = bloquesSemana.get(sumarDias(lunesDe(fecha), -7));
-    const asignado: (string | null)[] = unidades.map(() => null);
-    let mejor: (string | null)[] = unidades.map(() => null);
-    let mejorCoste = Infinity;
-    let nodos = 0;
-    const tramosDe = new Map<string, Tramo[]>(candidatos.map(p => [p.id, [...(ocupado.get(p.id) ?? [])]]));
 
-    const costeFinal = () => {
-      let c = 0;
-      for (const p of candidatos) {
-        const ts = [...tramosDe.get(p.id)!].sort((a, b) => a.ini - b.ini);
-        if (!ts.length) continue;
-        let total = 0;
-        for (let i = 0; i < ts.length; i++) {
-          total += ts[i].fin - ts[i].ini;
-          if (i) c += Math.max(0, ts[i].ini - ts[i - 1].fin) * P_HUECO_MIN;
+    // Busca el mejor reparto de unas unidades (ramificación y poda, con un tope de nodos)
+    const repartir = (unidades: Unidad[]) => {
+      const asignado: (string | null)[] = unidades.map(() => null);
+      let mejor: (string | null)[] = unidades.map(() => null);
+      let mejorCoste = Infinity;
+      let nodos = 0;
+      const tramosDe = new Map<string, Tramo[]>(candidatos.map(p => [p.id, [...(ocupado.get(p.id) ?? [])]]));
+
+      const costeFinal = () => {
+        let c = 0;
+        for (const p of candidatos) {
+          const ts = [...tramosDe.get(p.id)!].sort((a, b) => a.ini - b.ini);
+          if (!ts.length) continue;
+          let total = 0;
+          for (let i = 0; i < ts.length; i++) {
+            total += ts[i].fin - ts[i].ini;
+            if (i) c += Math.max(0, ts[i].ini - ts[i - 1].fin) * P_HUECO_MIN;
+          }
+          c += Math.max(0, total - 240) * P_EXCESO_MIN;
         }
-        c += Math.max(0, total - 240) * P_EXCESO_MIN;
-      }
-      return c;
+        // Mejor un solo profesor por bloque en el día
+        const porBloque = new Map<string, Set<string>>();
+        unidades.forEach((u, i) => {
+          if (!asignado[i]) return;
+          if (!porBloque.has(u.clave)) porBloque.set(u.clave, new Set());
+          porBloque.get(u.clave)!.add(asignado[i]!);
+        });
+        for (const s of porBloque.values()) c += (s.size - 1) * P_PARTIR_BLOQUE;
+        return c;
+      };
+
+      const buscar = (i: number, coste: number) => {
+        if (coste >= mejorCoste || ++nodos > 200000) return;
+        if (i === unidades.length) {
+          const total = coste + costeFinal();
+          if (total < mejorCoste) { mejorCoste = total; mejor = [...asignado]; }
+          return;
+        }
+        const u = unidades[i];
+        for (const p of candidatos) {
+          const ts = tramosDe.get(p.id)!;
+          if (u.tramos.some(t => ts.some(o => chocan(t, o)))) continue;
+          // Nunca más de 4 h seguidas (si sus clases fijas ya pasan de 4 h, al menos no las alarga)
+          const racha = rachaMax([...ts, ...u.tramos]);
+          if (racha > MAX_SEGUIDAS_MIN && racha > rachaMax(ts)) continue;
+          const nuevo = !ts.length;
+          const extra = (nuevo ? P_PROFESOR_MAS : 0)
+            + (nuevo || !asignado.includes(p.id) ? (finesTrabajados.get(p.id) ?? 0) * P_DIA_TRABAJADO : 0)
+            + (previos?.get(p.id)?.has(u.clave) ? P_MISMO_BLOQUE * u.grupos.length / Math.max(1, u.total) : 0);
+          asignado[i] = p.id; ts.push(...u.tramos);
+          buscar(i + 1, coste + extra);
+          ts.splice(ts.length - u.tramos.length, u.tramos.length); asignado[i] = null;
+        }
+        buscar(i + 1, coste + P_SIN_PROFESOR * u.grupos.length);
+      };
+      buscar(0, 0);
+      const sinProfesor = unidades.reduce((t, u, i) => t + (mejor[i] ? 0 : u.grupos.length), 0);
+      return { mejor, sinProfesor };
     };
 
-    const buscar = (i: number, coste: number) => {
-      if (coste >= mejorCoste || ++nodos > 200000) return;
-      if (i === unidades.length) {
-        const total = coste + costeFinal();
-        if (total < mejorCoste) { mejorCoste = total; mejor = [...asignado]; }
-        return;
-      }
-      const u = unidades[i];
-      for (const p of candidatos) {
-        const ts = tramosDe.get(p.id)!;
-        if (u.tramos.some(t => ts.some(o => chocan(t, o)))) continue;
-        const nuevo = !ts.length;
-        const extra = (nuevo ? P_PROFESOR_MAS : 0)
-          + (nuevo || !asignado.includes(p.id) ? (finesTrabajados.get(p.id) ?? 0) * P_DIA_TRABAJADO : 0)
-          + (previos?.get(p.id)?.has(u.clave) ? P_MISMO_BLOQUE : 0);
-        asignado[i] = p.id; ts.push(...u.tramos);
-        buscar(i + 1, coste + extra);
-        ts.splice(ts.length - u.tramos.length, u.tramos.length); asignado[i] = null;
-      }
-      buscar(i + 1, coste + P_SIN_PROFESOR * u.grupos.length);
-    };
-    buscar(0, 0);
+    // Primero por bloques enteros; si quedan clases sin profesor, se prueba repartiendo grupo a grupo
+    let unidades = unidadesDelDia(rotacion);
+    let { mejor, sinProfesor } = repartir(unidades);
+    if (sinProfesor > 0 && unidades.some(u => u.grupos.length > 1)) {
+      const sueltas = unidades.flatMap(u => u.grupos.map(g => ({ clave: u.clave, grupos: [g], tramos: [tramo(g)], total: u.total })));
+      const otro = repartir(sueltas);
+      if (otro.sinProfesor < sinProfesor) { unidades = sueltas; mejor = otro.mejor; sinProfesor = otro.sinProfesor; }
+    }
 
     const conRotacion = new Set<string>();
     unidades.forEach((u, i) => {
@@ -233,6 +285,13 @@ export function generarPropuesta(e: EntradaPropuesta): ClaseCuadrante[] {
   return clases;
 }
 
+/** Si el profesor diera también este grupo, pasaría de 4 h seguidas ese día. */
+export function pasariaDeSeguidas(d: DatosGrupos, clasesDia: ClaseCuadrante[], g: Grupo, pid: string): boolean {
+  const suyos = clasesDia.filter(c => c.profesor_id === pid && c.grupo_id !== g.id)
+    .map(c => d.grupos.find(x => x.id === c.grupo_id)).filter((x): x is Grupo => !!x);
+  return rachaDeGrupos([...suyos, g]) > MAX_SEGUIDAS_MIN;
+}
+
 /** Profesores que podrían cubrir una clase: activos, sin ausencia ese día y sin otra clase a esa hora. Primero los que ya trabajan ese día. */
 export function libresPara(d: DatosGrupos, profesores: ProfesorCal[], ausencias: Ausencia[], clasesDia: ClaseCuadrante[], g: Grupo, fecha: string): ProfesorCal[] {
   const ausentes = new Set(ausencias.filter(a => a.fecha === fecha).map(a => a.profesor_id));
@@ -242,7 +301,7 @@ export function libresPara(d: DatosGrupos, profesores: ProfesorCal[], ausencias:
   }).map(c => c.profesor_id!));
   const trabajan = new Set(clasesDia.map(c => c.profesor_id).filter(Boolean));
   return profesores
-    .filter(p => p.activo && !ausentes.has(p.id) && !ocupados.has(p.id))
+    .filter(p => p.activo && !ausentes.has(p.id) && !ocupados.has(p.id) && !pasariaDeSeguidas(d, clasesDia, g, p.id))
     .sort((a, b) => Number(trabajan.has(b.id)) - Number(trabajan.has(a.id)) || a.nombre.localeCompare(b.nombre, 'es'));
 }
 
@@ -261,7 +320,7 @@ export function horasJuntas(grupos: Grupo[]): string {
   return txt.length > 1 ? `${txt.slice(0, -1).join(', ')} y ${txt[txt.length - 1]}` : txt[0] ?? '';
 }
 
-export type LineaDia = { profesor: ProfesorCal | null; horas: string; bloques: string[]; minutos: number };
+export type LineaDia = { profesor: ProfesorCal | null; horas: string; bloques: string[]; minutos: number; seguidas: number };
 export type DiaCuadrante = { fecha: string; sinClase: string | null; lineas: LineaDia[]; faltan: { g: Grupo; bloque: string }[] };
 
 /** El cuadrante de un mes, día a día y profesor a profesor. */
@@ -280,7 +339,8 @@ export function resumenMes(mes: string, d: DatosGrupos, profesores: ProfesorCal[
       profesor: profesores.find(p => p.id === pid) ?? null,
       horas: horasJuntas(gs),
       bloques: [...new Set([...gs].sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio)).map(g => nombreBloque(d, g)))],
-      minutos: gs.reduce((t, g) => t + duracionMin(g), 0)
+      minutos: gs.reduce((t, g) => t + duracionMin(g), 0),
+      seguidas: rachaDeGrupos(gs)
     })).sort((a, b) => (a.profesor?.nombre ?? '').localeCompare(b.profesor?.nombre ?? '', 'es'));
     return { fecha, sinClase, lineas, faltan };
   });

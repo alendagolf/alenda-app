@@ -7,7 +7,7 @@ import { diaSemana, fechaCorta, fechaNumerica, hoyISO } from '../lib/fechas';
 import { duracionMin, hora, useDatosGrupos, type DatosGrupos } from '../lib/grupos';
 import { useProgramacion } from '../lib/programacion';
 import {
-  DIA_LIMITE, DIA_PUBLICAR, diaLargo, diasDelMes, esDeRotacion, esTarde, fechaMadrid, generarPropuesta, horasTxt, limiteAusencias,
+  DIA_LIMITE, DIA_PUBLICAR, MAX_SEGUIDAS_MIN, diaLargo, diasDelMes, esDeRotacion, esTarde, fechaMadrid, generarPropuesta, horasTxt, limiteAusencias,
   motivoSinClase, nombreMes, primerDiaMes, profesorEn, resumenMes, soloMes, sumarMeses, textoWhatsApp, totalesMes, useCalendario,
   type DatosCalendario
 } from '../lib/calendario';
@@ -184,6 +184,7 @@ function VistaCuadrante({ datos, cal, hoy, onDia, recargar, setMensaje }: {
   const faltan = dias.flatMap(x => x.faltan.map(f => ({ fecha: x.fecha, ...f })));
   const choques = dias.flatMap(x => x.lineas.filter(l => l.profesor && ausente.has(`${x.fecha}|${l.profesor.id}`)).map(l => ({ fecha: x.fecha, l })));
   const tarde = cal.ausencias.filter(esTarde);
+  const largas = dias.flatMap(x => x.lineas.filter(l => l.profesor && l.seguidas > MAX_SEGUIDAS_MIN).map(l => ({ fecha: x.fecha, l })));
   // Fines de semana con grupos de rotación y nadie que tenga ese día en su rotación (Ajustes → Profesores)
   const sinRotacion = [6, 7].filter(d => datos.grupos.some(g => g.dia_semana === d && esDeRotacion(g))
     && !cal.profesores.some(p => p.activo && p.dias_rotacion.includes(d)));
@@ -206,8 +207,8 @@ function VistaCuadrante({ datos, cal, hoy, onDia, recargar, setMensaje }: {
       `Propuesta de ${soloMes(cal.mes)} generada: revísala y publícala.`);
   };
   const publicar = () => {
-    const pendientes = faltan.length + choques.length;
-    if (pendientes && !confirm(`Quedan ${pendientes} ${pendientes === 1 ? 'clase' : 'clases'} sin profesor o con el profesor ausente. ¿Publicar igualmente?`)) return;
+    const pendientes = faltan.length + choques.length + largas.length;
+    if (pendientes && !confirm(`Quedan ${pendientes} ${pendientes === 1 ? 'aviso' : 'avisos'} sin resolver (falta profesor, profesor ausente o más de 4 h seguidas). ¿Publicar igualmente?`)) return;
     return accion('publicar', () => supabase!.from('cuadrantes').update({ estado: 'publicado' }).eq('mes', cal.mes),
       `Cuadrante de ${soloMes(cal.mes)} publicado: ya lo ve todo el equipo. Compártelo por WhatsApp.`);
   };
@@ -258,9 +259,9 @@ function VistaCuadrante({ datos, cal, hoy, onDia, recargar, setMensaje }: {
       {error && <p className="error" role="alert">{error}</p>}
     </section>
 
-    {(faltan.length + choques.length + tarde.length + sinFila.length + sinRotacion.length) > 0 && (
+    {(faltan.length + choques.length + tarde.length + sinFila.length + sinRotacion.length + largas.length) > 0 && (
       <section className="card avisos" aria-label="Avisos del cuadrante">
-        <h3>Avisos <span className="pill warn">{faltan.length + choques.length + tarde.length + sinFila.length + sinRotacion.length}</span></h3>
+        <h3>Avisos <span className="pill warn">{faltan.length + choques.length + tarde.length + sinFila.length + sinRotacion.length + largas.length}</span></h3>
         <ul className="lista-avisos-cal">
           {sinRotacion.map(d => <li key={`r${d}`} className="aviso-rotacion"><span>
             <b>Nadie tiene el {d === 6 ? 'sábado' : 'domingo'} en su rotación</b>
@@ -270,6 +271,8 @@ function VistaCuadrante({ datos, cal, hoy, onDia, recargar, setMensaje }: {
             <b>{diaLargo(f.fecha)} · {hora(f.g.hora_inicio)}</b><span>{f.bloque}: falta profesor{f.g.pareja_id ? ' (grupo de pareja: el compañero no puede cubrirlo)' : ''}</span></button></li>)}
           {choques.map(c => <li key={`c${c.fecha}${c.l.profesor!.id}`}><button onClick={() => onDia(c.fecha)}>
             <b>{diaLargo(c.fecha)}</b><span>{c.l.profesor!.nombre} está ausente y tiene clase ({c.l.horas}): elige sustituto</span></button></li>)}
+          {largas.map(c => <li key={`l${c.fecha}${c.l.profesor!.id}`}><button onClick={() => onDia(c.fecha)}>
+            <b>{diaLargo(c.fecha)}</b><span>{c.l.profesor!.nombre} tiene {horasTxt(c.l.seguidas)} de clases seguidas ({c.l.horas}): el máximo son 4 h, pasa alguna clase a otro profesor</span></button></li>)}
           {tarde.map(a => <li key={`t${a.id}`}><button onClick={() => onDia(a.fecha)}>
             <b>{diaLargo(a.fecha)}</b><span>{nombre(a.profesor_id)} marcó la ausencia fuera de plazo, el {fechaNumerica(fechaMadrid(a.creada))}</span></button></li>)}
           {sinFila.length > 0 && <li><span className="sm">{sinFila.length} {sinFila.length === 1 ? 'clase de un grupo creado o cambiado' : 'clases de grupos creados o cambiados'} después de generar la propuesta usan su profesor fijo. Vuelve a generar o revisa esos días.</span></li>}
