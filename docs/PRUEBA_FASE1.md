@@ -59,7 +59,7 @@ Se probaron todas las migraciones en un PostgreSQL local. En cada tabla, cada ro
 Marca cada casilla al comprobarlo. Si algo no sale como se describe, haz una captura y envíamela.
 
 ### Antes de empezar
-- [ ] Aplicar en Supabase la migración `20261210100000_registro_cambios.sql`. El resultado final debe ser: `permisos_activados = t`, `reglas = 1`, `disparadores = 7`.
+- [x] Aplicar en Supabase la migración `20261210100000_registro_cambios.sql` (hecho el 09/12/2026). El resultado final debe ser: `permisos_activados = t`, `reglas = 1`, `disparadores = 7`.
 - [ ] Abrir https://alenda-app.netlify.app. En Ajustes, abajo del todo, debe poner «Versión 0.12 · registro de cambios». Si pone otra, cierra la app del todo y vuelve a abrirla.
 
 ### Criterio 1 · Entrar y ver sus grupos
