@@ -521,3 +521,13 @@ label.btn.deshabilitado { opacity: .45; pointer-events: none; }
 .lista-imp { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; max-height: 320px; overflow: auto; }
 .lista-imp li { padding: 6px 0; border-top: 1px solid var(--line); }
 .lista-imp .num { display: inline-block; min-width: 54px; color: var(--muted); font-size: 12.5px; }
+
+/* ---------- Registro de cambios ---------- */
+.lista-registro { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lista-registro li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.lista-registro li:first-child { border-top: 0; }
+.lista-registro .ap-cuando { font-size: 12px; color: var(--muted); }
+.lista-registro .ap-texto { color: var(--ink); line-height: 1.35; }
+.lista-registro .ap-enlace { font-size: 12.5px; font-weight: 600; color: var(--accent); align-self: flex-start; }
+.historial { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.historial h3 { font-size: 14px; }

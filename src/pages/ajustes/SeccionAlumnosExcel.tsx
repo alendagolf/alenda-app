@@ -106,15 +106,15 @@ export default function SeccionAlumnosExcel() {
     const filas = analisis.nuevos.map(f => ({ id: crypto.randomUUID(), ...f.alumno }));
     const asignaciones = analisis.nuevos.flatMap((f, i) => f.grupos.map(g => ({ alumno_id: filas[i].id, grupo_id: g.id })));
     let creados = 0, apuntados = 0, fallo: string | null = null;
-    for (let i = 0; i < filas.length && !fallo; i += 300) {
-      const trozo = filas.slice(i, i + 300);
+    for (let i = 0; i < filas.length && !fallo; i += 2000) {
+      const trozo = filas.slice(i, i + 2000);   // de una vez: un solo apunte «importó N alumnos» en el registro
       const { error } = await supabase!.from('alumnos').insert(trozo);
       if (error) fallo = mensajeErrorBD(error); else creados += trozo.length;
     }
     const creadosIds = new Set(filas.slice(0, creados).map(f => f.id));
     const validas = asignaciones.filter(a => creadosIds.has(a.alumno_id));
-    for (let i = 0; i < validas.length && !fallo; i += 500) {
-      const trozo = validas.slice(i, i + 500);
+    for (let i = 0; i < validas.length && !fallo; i += 4000) {
+      const trozo = validas.slice(i, i + 4000);
       const { error } = await supabase!.from('alumno_grupo').insert(trozo);
       if (error) fallo = mensajeErrorBD(error); else apuntados += trozo.length;
     }

@@ -8,6 +8,7 @@ import SeccionProfesores from './ajustes/SeccionProfesores';
 import SeccionPeriodos from './ajustes/SeccionPeriodos';
 import SeccionAreas from './ajustes/SeccionAreas';
 import SeccionAlumnosExcel from './ajustes/SeccionAlumnosExcel';
+import SeccionRegistro from './ajustes/SeccionRegistro';
 
 const CONEXION: Record<EstadoConexion, [string, string]> = {
   'sin-configurar': ['mute', 'Pendiente de conectar'],
@@ -101,12 +102,13 @@ export default function Ajustes() {
         <SeccionPeriodos />
         <SeccionAreas />
         <SeccionAlumnosExcel />
+        <SeccionRegistro />
       </>}
 
       <section className="card">
         <h3>Acerca de la app</h3>
         <dl className="datos">
-          <dt>Versión</dt><dd>0.11 · alumnos en Excel</dd>
+          <dt>Versión</dt><dd>0.12 · registro de cambios</dd>
           <dt>Base de datos</dt>
           <dd><span className={`pill ${claseCx}`}>{textoCx}</span></dd>
         </dl>

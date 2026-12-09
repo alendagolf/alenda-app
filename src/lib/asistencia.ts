@@ -8,13 +8,13 @@ export const ORDEN_MARCAS: Marca[] = ['P', 'F', 'J'];
 
 /** Pase de lista de un grupo en una fecha (fila de `sesiones`) con sus marcas. */
 export type Sesion = {
-  id: string; grupo_id: string | null; cancelada: boolean; nota: string; registrada_por: string | null;
+  id: string; grupo_id: string | null; cancelada: boolean; nota: string; registrada_por: string | null; actualizada: string | null;
   marcas: Record<string, Marca>;   // alumno_id → marca
 };
 
 /** Lee los pases de lista de una fecha. Devuelve un mapa grupo_id → sesión. */
 export async function leerSesionesDia(fecha: string): Promise<{ sesiones: Map<string, Sesion> } | { error: ErrorBD }> {
-  const s = await supabase!.from('sesiones').select('id, grupo_id, cancelada, nota, registrada_por').eq('fecha', fecha);
+  const s = await supabase!.from('sesiones').select('id, grupo_id, cancelada, nota, registrada_por, actualizada').eq('fecha', fecha);
   if (s.error) return { error: s.error };
   const filas = s.data as Omit<Sesion, 'marcas'>[];
   const sesiones = new Map<string, Sesion>();

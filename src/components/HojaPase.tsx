@@ -9,6 +9,9 @@ import { alumnosDe, coloresGrupo, hora, nombreAlumno, ordenAlumnos, profesorDe, 
 import { IconoLapiz, IconoQuitar } from './Iconos';
 import { ClaseDeLaSemana } from './FichaVista';
 import NombreGrupo from './NombreGrupo';
+import { HistorialCambios } from './Registro';
+import { momento } from '../lib/registro';
+import { usePerfil } from '../lib/sesion';
 import type { ClaseSemana } from '../lib/programacion';
 
 const ESTADO: Record<string, string> = { espera: 'Lista de espera', baja: 'Baja' };
@@ -78,6 +81,7 @@ export default function HojaPase({ datos, grupo, fecha, sesion, areas, clase, pr
 
   const idProfe = profesorId ? profesorId.id : profesorDe(datos, grupo, fecha);
   const profe = datos.profesores.find(p => p.id === idProfe);
+  const esAdmin = usePerfil().rol === 'admin';
   const firma = sesion?.registrada_por ? datos.profesores.find(p => p.id === sesion.registrada_por)?.nombre : null;
 
   return (
@@ -88,7 +92,7 @@ export default function HojaPase({ datos, grupo, fecha, sesion, areas, clase, pr
             <div className="antetitulo">Pase de lista</div>
             <h2 id="pase-titulo">{hora(grupo.hora_inicio)}–{hora(grupo.hora_fin)} · <NombreGrupo d={datos} g={grupo} /></h2>
             <div className="sm muted"><span className="primera-mayus">{fechaLarga(fecha)}</span> · {profe ? profe.nombre : profesorId?.delCuadrante ? 'Falta profesor en el cuadrante' : 'Sin profesor fijo (rotación)'}</div>
-            {firma && <div className="sm muted">Último registro: {firma}</div>}
+            {firma && <div className="sm muted">Último guardado: {firma}{sesion?.actualizada ? `, ${momento(sesion.actualizada)}` : ''}</div>}
           </div>
           <button className="iconbtn" onClick={cerrar} aria-label="Cerrar"><IconoQuitar /></button>
         </div>
@@ -137,6 +141,7 @@ export default function HojaPase({ datos, grupo, fecha, sesion, areas, clase, pr
           </label>
 
           {mensaje && <p className={mensaje.ok ? 'ok-msg' : 'error'} role="status">{mensaje.texto}</p>}
+          {esAdmin && sesion && <HistorialCambios titulo="Cambios de este pase" consulta={{ grupoId: grupo.id, fecha }} comoTarjeta={false} />}
         </div>
 
         <div className="hoja-pie">

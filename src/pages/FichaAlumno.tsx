@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { HistorialCambios } from '../components/Registro';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { mensajeErrorBD } from '../lib/errores';
@@ -403,6 +404,7 @@ function Seguimiento({ alumnoId, datos }: { alumnoId: string; datos: DatosGrupos
           );
         })}
       </section>
+      {perfil.rol === 'admin' && <HistorialCambios titulo="Historial de cambios" consulta={{ alumnoId }} vacio="Todavía no hay cambios registrados de este alumno." />}
     </>
   );
 }
