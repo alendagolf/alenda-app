@@ -8,7 +8,7 @@ import { duracionMin, hora, useDatosGrupos, type DatosGrupos } from '../lib/grup
 import { useProgramacion } from '../lib/programacion';
 import {
   DIA_LIMITE, DIA_PUBLICAR, MAX_SEGUIDAS_MIN, diaLargo, diasDelMes, esDeRotacion, esTarde, fechaMadrid, generarPropuesta, horasTxt, limiteAusencias,
-  motivoSinClase, nombreMes, primerDiaMes, profesorEn, resumenMes, soloMes, sumarMeses, textoWhatsApp, totalesMes, useCalendario,
+  listaNombres, motivoSinClase, nombreMes, primerDiaMes, profesorEn, resumenMes, soloMes, sumarMeses, textoWhatsApp, totalesMes, useCalendario,
   type DatosCalendario
 } from '../lib/calendario';
 import { compartirImagen, compartirTexto, imagenCuadrante } from '../lib/compartir';
@@ -72,7 +72,7 @@ export default function Calendario() {
   );
 }
 
-type Celda = { texto?: string; tono?: 'ok' | 'warn' | 'bad' | 'mute' | 'rot'; aria: string };
+type Celda = { texto?: string; tono?: 'ok' | 'warn' | 'bad' | 'mute' | 'rot'; aria: string; otros?: number };
 
 function Cuadricula({ mes, hoy, celda, onDia, titulo }: { mes: string; hoy: string; celda: (f: string) => Celda; onDia: (f: string) => void; titulo: string }) {
   const dias = diasDelMes(mes);
@@ -88,6 +88,7 @@ function Cuadricula({ mes, hoy, celda, onDia, titulo }: { mes: string; hoy: stri
             onClick={() => onDia(f)} aria-label={`${diaLargo(f)}: ${x.aria}`}>
             <b className="num">{Number(f.slice(8))}</b>
             {x.texto && <span>{x.texto}</span>}
+            {!!x.otros && <i className="cal-otros" aria-hidden="true">{x.otros}</i>}
           </button>
         );
       })}
@@ -124,9 +125,18 @@ function MisDias({ datos, cal, hoy, perfilId, admin, onDia }: { datos: DatosGrup
   const publicado = cal.cm.cuadrante?.estado === 'publicado';
   const mias = (f: string) => datos.grupos.filter(g => g.dia_semana === diaSemana(f) && profesorEn(datos, cal.cm, g, f).id === perfilId);
   const ausencias = cal.ausencias.filter(a => a.profesor_id === perfilId);
+  const nombre = (id: string) => cal.profesores.find(p => p.id === id)?.nombre ?? 'Un compañero';
+  const companeros = cal.equipo.filter(a => a.profesor_id !== perfilId);
+  const faltan = (f: string) => companeros.filter(a => a.fecha === f).map(a => nombre(a.profesor_id));
+  const porDia = [...new Set(companeros.map(a => a.fecha))].sort().map(f => ({ f, nombres: faltan(f) }));
   let dias = 0, minutos = 0;
 
   const celda = (f: string): Celda => {
+    const x = celdaPropia(f);
+    const otros = faltan(f);
+    return otros.length ? { ...x, otros: otros.length, aria: `${x.aria}; también falta ${listaNombres(otros)}` } : x;
+  };
+  const celdaPropia = (f: string): Celda => {
     const sin = motivoSinClase(f, cal.cm.cuadrante, cal.periodos);
     if (sin) return { texto: '—', tono: 'mute', aria: sin };
     if (ausencias.some(a => a.fecha === f)) return { texto: 'Ausente', tono: 'bad', aria: 'ausente' };
@@ -148,6 +158,7 @@ function MisDias({ datos, cal, hoy, perfilId, admin, onDia }: { datos: DatosGrup
     <div className="leyenda-cal sm muted">
       <span><i className="ok" />Clases</span><span><i className="bad" />Ausente</span>
       {!publicado && <span><i className="rot" />Rotación de fin de semana</span>}<span><i className="mute" />Sin clases</span>
+      <span><i className="otros">1</i>Compañeros ausentes</span>
     </div>
     <section className="card" aria-label="Resumen de mis días">
       <h3>{publicado ? `En ${soloMes(cal.mes)} trabajas ${dias} ${dias === 1 ? 'día' : 'días'} · ${horasTxt(minutos)}` : `Previsto en ${soloMes(cal.mes)}: ${dias} ${dias === 1 ? 'día' : 'días'} · ${horasTxt(minutos)}`}</h3>
@@ -159,6 +170,15 @@ function MisDias({ datos, cal, hoy, perfilId, admin, onDia }: { datos: DatosGrup
           {ausencias.map(a => <li key={a.id}><b>{diaLargo(a.fecha)}</b>{a.motivo ? ` · ${a.motivo}` : ''}{esTarde(a) && <span className="pill warn">Fuera de plazo</span>}</li>)}
         </ul>
       </>}
+    </section>
+    <section className="card" aria-label="Ausencias del equipo">
+      <h3>Ausencias del equipo en {soloMes(cal.mes)} <span className="pill mute">{companeros.length}</span></h3>
+      {porDia.length ? (
+        <ul className="lista-simple">
+          {porDia.map(x => <li key={x.f}><b>{diaLargo(x.f)}</b> · {listaNombres(x.nombres)}</li>)}
+        </ul>
+      ) : <p>Ningún compañero ha marcado ausencias en {soloMes(cal.mes)}.</p>}
+      <p className="sm muted">Salen en cuanto un compañero las marca. El motivo solo lo ve quien la marca y Juan Pedro.</p>
     </section>
   </>;
 }

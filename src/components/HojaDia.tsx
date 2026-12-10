@@ -6,7 +6,7 @@ import { coloresGrupo, companeroDe, hora, nombreBloque, seSolapan, type DatosGru
 import NombreGrupo from './NombreGrupo';
 import { claseDeGrupo, type DatosProgramacion } from '../lib/programacion';
 import {
-  esDeRotacion, esTarde, fechaMadrid, libresPara, pasariaDeSeguidas, limiteAusencias, motivoSinClase, primerDiaMes, profesorEn, soloMes,
+  esDeRotacion, esTarde, listaNombres, fechaMadrid, libresPara, pasariaDeSeguidas, limiteAusencias, motivoSinClase, primerDiaMes, profesorEn, soloMes,
   type Ausencia, type ClaseCuadrante, type DatosCalendario, type Origen
 } from '../lib/calendario';
 import { IconoQuitar } from './Iconos';
@@ -69,6 +69,7 @@ export default function HojaDia({ datos, cal, prog, fecha, perfilId, modo, onCer
     const rotacionPosible = !publicado && !sinClase && (yo?.dias_rotacion ?? []).includes(diaSemana(fecha)) && delDia.some(esDeRotacion);
     const tarde = hoy > limite;
     const soyAdmin = yo?.rol === 'admin';
+    const otrosAusentes = cal.equipo.filter(a => a.fecha === fecha && a.profesor_id !== perfilId).map(a => nombre(a.profesor_id) ?? 'Un compañero');
 
     return (
       <Hoja titulo={fechaLarga(fecha)} antetitulo="Mis días" onCerrar={onCerrar}
@@ -81,6 +82,9 @@ export default function HojaDia({ datos, cal, prog, fecha, perfilId, modo, onCer
         {sinClase && <p className="banner"><b>{sinClase}.</b> Este día no hay clases.</p>}
         {miAusencia && (
           <p className="banner aus"><b>Ausente.</b> {miAusencia.motivo || 'Sin motivo indicado'}{esTarde(miAusencia) ? ' · comunicada fuera de plazo' : ''}</p>
+        )}
+        {otrosAusentes.length > 0 && (
+          <p className="banner otros-aus" role="note"><b>Ese día también {otrosAusentes.length === 1 ? 'falta' : 'faltan'}:</b> {listaNombres(otrosAusentes)}.</p>
         )}
 
         {!sinClase && <section aria-label="Mis clases de este día">

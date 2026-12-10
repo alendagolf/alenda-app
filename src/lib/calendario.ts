@@ -8,6 +8,8 @@ import type { Periodo } from './periodos';
 
 export type ProfesorCal = { id: string; nombre: string; activo: boolean; rol: 'admin' | 'profesor'; dias_rotacion: number[] };
 export type Ausencia = { id: string; profesor_id: string; fecha: string; motivo: string; creada: string };
+/** Ausencia vista por el resto del equipo: quién y qué día, sin motivo. */
+export type AusenciaEquipo = { profesor_id: string; fecha: string };
 export type EstadoCuadrante = 'borrador' | 'publicado';
 export type Cuadrante = { mes: string; estado: EstadoCuadrante; sin_clase: string[]; generado: string | null; publicado: string | null };
 /** fijo: profesor del grupo · pareja: rotación semanal de martes y viernes · rotacion: fin de semana · sustituto/manual: cambiado por el administrador */
@@ -51,6 +53,11 @@ export const fechaMadrid = (instante: string) =>
 
 /** Último día para marcar las ausencias de un mes: el 20 del mes anterior. */
 export const limiteAusencias = (mes: string) => sumarMeses(mes, -1).slice(0, 8) + String(DIA_LIMITE);
+/** «Castro», «Castro y Gustavo», «Castro, Gustavo y Kirstie». */
+export function listaNombres(n: string[]): string {
+  return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`;
+}
+
 /** Ausencia marcada después del día 20 del mes anterior. */
 export const esTarde = (a: Ausencia) => fechaMadrid(a.creada) > limiteAusencias(primerDiaMes(a.fecha));
 
@@ -403,9 +410,11 @@ export function useCuadranteMes(mes: string) {
 export type DatosCalendario = {
   mes: string; profesores: ProfesorCal[]; ausencias: Ausencia[]; periodos: Periodo[];
   cm: CuadranteMes; anterior: ClaseCuadrante[];
+  /** Ausencias de todo el equipo (sin motivo), para que cada profesor vea quién falta. */
+  equipo: AusenciaEquipo[];
 };
 
-/** Todo lo del calendario de un mes: profesores, ausencias (las propias, o todas si es el administrador), cuadrante y trimestres. */
+/** Todo lo del calendario de un mes: profesores, ausencias (las propias con motivo, o todas si es el administrador; las del equipo sin motivo), cuadrante y trimestres. */
 export function useCalendario(mes: string) {
   const [datos, setDatos] = useState<DatosCalendario | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -413,22 +422,27 @@ export function useCalendario(mes: string) {
     if (!supabase) return;
     setError(null);
     const anterior = sumarMeses(mes, -1);
-    const [p, a, pe, c, cl, an] = await Promise.all([
+    const [p, a, pe, c, cl, an, eq] = await Promise.all([
       supabase.from('profesores').select('id, nombre, activo, rol, dias_rotacion').order('nombre'),
       supabase.from('ausencias').select('id, profesor_id, fecha, motivo, creada').gte('fecha', mes).lt('fecha', sumarMeses(mes, 1)).order('fecha'),
       supabase.from('periodos').select('id, nombre, inicio, fin'),
       supabase.from('cuadrantes').select('mes, estado, sin_clase, generado, publicado').eq('mes', mes),
       supabase.from('cuadrante_clases').select('fecha, grupo_id, profesor_id, origen').eq('mes', mes),
-      supabase.from('cuadrante_clases').select('fecha, grupo_id, profesor_id, origen').eq('mes', anterior)
+      supabase.from('cuadrante_clases').select('fecha, grupo_id, profesor_id, origen').eq('mes', anterior),
+      supabase.rpc('ausencias_equipo', { desde: mes, hasta: sumarMeses(mes, 1) })
     ]);
     const fallo = [p, a, pe, c, cl, an].find(r => r.error);
     if (fallo) { setError(mensajeErrorBD(fallo.error)); return; }
     const cuadrantes = (c.data as Cuadrante[]).map(aCuadrante);
+    const ausencias = (a.data as Ausencia[]).map(x => ({ ...x, motivo: x.motivo ?? '' }));
+    // Sin la migración «ausencias_equipo» cada uno ve solo las que le deja ver la tabla
+    const equipo = eq.error ? ausencias.map(x => ({ profesor_id: x.profesor_id, fecha: x.fecha })) : (eq.data as AusenciaEquipo[]);
     setDatos({
       mes,
       profesores: (p.data as ProfesorCal[]).map(x => ({ ...x, dias_rotacion: x.dias_rotacion ?? [] })),
-      ausencias: (a.data as Ausencia[]).map(x => ({ ...x, motivo: x.motivo ?? '' })),
+      ausencias,
       periodos: pe.data as Periodo[],
+      equipo,
       cm: { cuadrante: cuadrantes[0] ?? null, clases: aMapa(cl.data as ClaseCuadrante[]) },
       anterior: an.data as ClaseCuadrante[]
     });
