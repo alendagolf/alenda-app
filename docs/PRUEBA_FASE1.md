@@ -60,7 +60,7 @@ Marca cada casilla al comprobarlo. Si algo no sale como se describe, haz una cap
 
 ### Antes de empezar
 - [x] Aplicar en Supabase la migración `20261210100000_registro_cambios.sql` (hecho el 09/12/2026). El resultado final debe ser: `permisos_activados = t`, `reglas = 1`, `disparadores = 7`.
-- [ ] Abrir https://alenda-app.netlify.app. En Ajustes, abajo del todo, debe poner «Versión 0.12 · registro de cambios». Si pone otra, cierra la app del todo y vuelve a abrirla.
+- [ ] Abrir https://alenda-app.netlify.app. En Ajustes, abajo del todo, debe poner «Versión 0.13 · ausencias del equipo». Si pone otra, cierra la app del todo y vuelve a abrirla.
 
 ### Criterio 1 · Entrar y ver sus grupos
 - [ ] Con la cuenta del **Profesor de prueba**: entrar con email y contraseña.
@@ -105,6 +105,7 @@ Marca cada casilla al comprobarlo. Si algo no sale como se describe, haz una cap
 ### Pendiente de comprobar de pasos anteriores
 - [ ] **5b.2 Programación:** Grupos → «Programación» (calendario de 8 semanas y fichas de sesión).
 - [ ] **5b.3 Calendario:** marcar una ausencia en «Mis días».
+- [ ] **0.13 Ausencias del equipo:** con el Profesor de prueba, marcar una ausencia; con tu cuenta, en «Mis días» sale el número en ese día, la lista «Ausencias del equipo» y, al tocar el día, «Ese día también falta: …», sin el motivo para los demás.
 - [ ] **5b.3 Calendario:** generar la propuesta de enero. Comprobar que nadie tiene más de 4 h seguidas, publicarla y compartirla por WhatsApp.
 - [ ] **Paso 8 Excel:** descargar el Excel y el CSV de alumnos y abrirlos en el móvil.
 
