@@ -117,11 +117,8 @@ Marca cada casilla al comprobarlo. Si algo no sale como se describe, haz una cap
 2. Que cada profesor **instale la app** en su móvil: en el iPhone, Compartir → «Añadir a pantalla de inicio»; en Android, el menú → «Instalar aplicación».
 
 ### Protección de datos (obligatorio antes de cargar alumnos reales)
-3. Validar con el **responsable del tratamiento** (la escuela o el club):
-   - el texto informativo para las familias;
-   - el consentimiento de padres o tutores para menores de 14 años;
-   - la autorización de imagen, separada del resto;
-   - el plazo de conservación de los antiguos alumnos.
+3. ~~Validar los textos con el **responsable del tratamiento**~~: aprobados por el club (Alenda, S.A.) el 10/12/2026. El formulario de inscripción está creado y lo envía Castro a las familias.
+   - Falta: que Castro, Gustavo y Kirstie firmen el compromiso de confidencialidad y guardar las hojas firmadas en un sitio cerrado.
 
 ### Limpieza de los datos de prueba
 4. Borrar los **alumnos de ejemplo** con `supabase/utilidades/borrar_alumnos_ejemplo.sql`, en Supabase → SQL Editor. Vacía también el registro de cambios de las pruebas.
