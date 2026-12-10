@@ -20,17 +20,33 @@ const EMAIL_PROTECCION_DATOS = '[EMAIL PROTECCIÓN DE DATOS]';
 const ENLACE_POLITICA = '[ENLACE A LA POLÍTICA DE PRIVACIDAD]';  // La «segunda capa» publicada (web o documento)
 const TRIMESTRE = '2.º trimestre 2026-2027';
 
-// Día y hora de cada clase, tal como están en la app (Grupos → Horario semanal).
-// ¡OJO! Esta lista es de EJEMPLO: sustitúyela por el horario real antes de ejecutar.
-// Una línea por hora de comienzo; si a la misma hora hay varios grupos, basta con una línea:
-// la app elige el grupo por la edad del alumno (niños o adultos).
+// Grupos tal como están en la app (Grupos → Horario semanal, 10/12/2026). Si creas o cambias un grupo,
+// cambia también esta lista (o la pregunta en el formulario ya creado). Escribe día, hora, nivel y público
+// igual que en la app: así cada respuesta cae en su grupo al importar.
 const HORARIOS = [
-  'Martes 17:30',
-  'Martes 18:30',
-  'Viernes 17:30',
-  'Viernes 18:30',
-  'Sábado 10:00',
-  'Domingo 10:00',
+  'Martes 17:30 · Competición plus · Niños',
+  'Martes 18:30 · Competición plus · Niños',
+  'Miércoles 17:30 · Competición · Niños',
+  'Miércoles 18:30 · Competición · Niños',
+  'Viernes 17:30 · Competición · Niños',
+  'Viernes 17:30 · Intermedio · Niños',
+  'Viernes 18:30 · Competición · Niños',
+  'Viernes 18:30 · Intermedio · Niños',
+  'Sábado 09:00 · Iniciación · Adultos',
+  'Sábado 10:00 · Iniciación · Adultos',
+  'Sábado 10:00 · Intermedio · Adultos',
+  'Sábado 11:00 · Intermedio · Adultos',
+  'Sábado 11:00 · Intermedio · Niños',
+  'Sábado 12:00 · Intermedio · Adultos',
+  'Sábado 12:00 · Intermedio · Niños',
+  'Sábado 13:00 · Intermedio · Niños',
+  'Domingo 10:00 · Iniciación · Niños',
+  'Domingo 10:00 · Intermedio · Adultos',
+  'Domingo 11:00 · Intermedio · Niños',
+  'Domingo 11:00 · Intermedio · Adultos',
+  'Domingo 11:00 · Iniciación · Adultos',
+  'Domingo 12:00 · Intermedio · Niños',
+  'Domingo 12:00 · Iniciación · Adultos',
 ];
 // ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -51,7 +67,7 @@ function crearFormulario() {
   form.addTextItem().setTitle('Apellidos').setRequired(true);
   form.addDateItem().setTitle('Fecha de nacimiento').setRequired(true);
   form.addCheckboxItem().setTitle('Día y hora de clase')
-    .setHelpText('Marca todas las clases a las que va. Si no la encuentras, escríbela en «Otro» (por ejemplo, «Sábado 11:00»).')
+    .setHelpText('Marca todas las clases a las que va. Si tu clase no aparece o no sabes cuál es, escríbelo en «Otro» (por ejemplo, «Jueves 18:00» o «No lo sé») y la escuela te la confirmará.')
     .setChoiceValues(HORARIOS).showOtherOption(true).setRequired(true);
 
   // ── Familia ──
