@@ -1,0 +1,109 @@
+/**
+ * Alenda Golf · Crea el formulario de Google de inscripción para las familias.
+ *
+ * Cómo usarlo (una sola vez):
+ *   1. Rellena los datos de abajo, entre las comillas.
+ *   2. En https://script.google.com → «Nuevo proyecto», borra lo que haya, pega este texto y pulsa «Guardar».
+ *   3. Pulsa «Ejecutar» y acepta los permisos (es tu propio programa).
+ *   4. Abajo, en «Registro de ejecución», salen los enlaces: el del formulario para las familias,
+ *      el de edición y el de la hoja de respuestas.
+ *
+ * Los títulos de las preguntas están elegidos para que la app reconozca sola cada columna
+ * al importar el Excel de respuestas (Ajustes → Alumnos en Excel → Importar). No los cambies.
+ */
+
+// ── Datos que hay que completar ──────────────────────────────────────────────────────────
+const RESPONSABLE = '[RESPONSABLE]';                 // Nombre o razón social de quien presta las clases
+const NIF = '[NIF]';
+const DIRECCION = '[DIRECCIÓN]';
+const EMAIL_PROTECCION_DATOS = '[EMAIL PROTECCIÓN DE DATOS]';
+const ENLACE_POLITICA = '[ENLACE A LA POLÍTICA DE PRIVACIDAD]';  // La «segunda capa» publicada (web o documento)
+const TRIMESTRE = '2.º trimestre 2026-2027';
+
+// Día y hora de cada clase, tal como están en la app (Grupos → Horario semanal).
+// ¡OJO! Esta lista es de EJEMPLO: sustitúyela por el horario real antes de ejecutar.
+// Una línea por hora de comienzo; si a la misma hora hay varios grupos, basta con una línea:
+// la app elige el grupo por la edad del alumno (niños o adultos).
+const HORARIOS = [
+  'Martes 17:30',
+  'Martes 18:30',
+  'Viernes 17:30',
+  'Viernes 18:30',
+  'Sábado 10:00',
+  'Domingo 10:00',
+];
+// ─────────────────────────────────────────────────────────────────────────────────────────
+
+function crearFormulario() {
+  const form = FormApp.create(`Alenda Golf · Inscripción ${TRIMESTRE}`);
+  form.setDescription(
+    'Rellena un formulario por cada alumno o alumna. Lleva unos 3 minutos.\n\n' +
+    'Con estos datos organizamos los grupos, el seguimiento de cada alumno y los avisos a las familias. ' +
+    'Si tienes varios hijos en la escuela, envía un formulario por cada uno.'
+  );
+  form.setConfirmationMessage('¡Gracias! Hemos recibido la inscripción. Si necesitas cambiar algo, escríbenos a ' + EMAIL_PROTECCION_DATOS + '.');
+  form.setAllowResponseEdits(false);
+  form.setShowLinkToRespondAgain(true);   // para inscribir a otro hermano
+
+  // ── Alumno ──
+  form.addSectionHeaderItem().setTitle('Alumno o alumna');
+  form.addTextItem().setTitle('Nombre').setHelpText('Nombre del alumno o alumna').setRequired(true);
+  form.addTextItem().setTitle('Apellidos').setRequired(true);
+  form.addDateItem().setTitle('Fecha de nacimiento').setRequired(true);
+  form.addCheckboxItem().setTitle('Día y hora de clase')
+    .setHelpText('Marca todas las clases a las que va. Si no la encuentras, escríbela en «Otro» (por ejemplo, «Sábado 11:00»).')
+    .setChoiceValues(HORARIOS).showOtherOption(true).setRequired(true);
+
+  // ── Familia ──
+  form.addSectionHeaderItem().setTitle('Familia y contacto')
+    .setHelpText('Si el alumno es mayor de edad, pon sus propios datos y deja en blanco «Padre, madre o tutor legal».');
+  form.addTextItem().setTitle('Padre, madre o tutor legal').setHelpText('Nombre y apellidos');
+  form.addTextItem().setTitle('Teléfono de contacto').setRequired(true)
+    .setValidation(FormApp.createTextValidation().requireTextMatchesPattern('^\\+?[0-9 ]{9,16}$')
+      .setHelpText('Escribe un teléfono válido, por ejemplo 600 123 456').build());
+  form.addTextItem().setTitle('Correo electrónico').setRequired(true)
+    .setValidation(FormApp.createTextValidation().requireTextIsEmail().setHelpText('Escribe un correo válido').build());
+  form.addTextItem().setTitle('Contacto de emergencia')
+    .setHelpText('Nombre y teléfono de otra persona a la que llamar si no os localizamos (opcional)');
+
+  // ── Salud ──
+  form.addSectionHeaderItem().setTitle('Información médica (solo lo imprescindible)')
+    .setHelpText('Indica solo lo que el profesor necesita saber para actuar en clase: alergias graves (por ejemplo, a picaduras), ' +
+      'asma con inhalador, diabetes, epilepsia, problemas de corazón, medicación de rescate o lesiones que obliguen a adaptar el entrenamiento. ' +
+      'No hace falta enviar diagnósticos ni informes.');
+  form.addParagraphTextItem().setTitle('Alergias o información médica relevante');
+  form.addCheckboxItem().setTitle('Consentimiento para la información médica')
+    .setHelpText('Márcalo solo si has escrito algo en la pregunta anterior.')
+    .setChoiceValues(['Autorizo a la escuela a registrar esta información médica, solo para atender al alumno en clase y en caso de urgencia']);
+
+  // ── Imagen ──
+  form.addMultipleChoiceItem().setTitle('Autorización de imagen')
+    .setHelpText('¿Autorizas a la escuela a hacer fotos y vídeos del alumno para el análisis técnico del swing, ' +
+      'el grupo privado de las familias, la web y las redes sociales de la escuela? Nunca se publica el nombre completo de un menor junto a su imagen. ' +
+      'Puedes retirar la autorización cuando quieras. No autorizar no afecta a la plaza.')
+    .setChoiceValues(['Sí, autorizo', 'No autorizo']).setRequired(true);
+
+  form.addParagraphTextItem().setTitle('Observaciones para el profesor')
+    .setHelpText('Solo lo necesario para las clases (por ejemplo, si juega con palos de zurdo). Opcional.');
+
+  // ── Protección de datos (primera capa) ──
+  form.addSectionHeaderItem().setTitle('Protección de datos')
+    .setHelpText(
+      `Responsable: ${RESPONSABLE}, NIF ${NIF}, ${DIRECCION}.\n` +
+      'Finalidad: gestionar la inscripción y las clases de golf, el seguimiento deportivo del alumno (asistencia, notas técnicas, evaluaciones e informes) y las comunicaciones con la familia.\n' +
+      'Legitimación: ejecución del contrato de enseñanza; consentimiento para la imagen y la información médica.\n' +
+      'Destinatarios: no se ceden datos a terceros, salvo obligación legal. Proveedores tecnológicos con contrato de encargo del tratamiento (entre ellos, Google para este formulario).\n' +
+      `Derechos: acceso, rectificación, supresión, oposición, limitación y portabilidad, en ${EMAIL_PROTECCION_DATOS}.\n` +
+      `Información adicional: ${ENLACE_POLITICA}`
+    );
+  form.addCheckboxItem().setTitle('Declaración y protección de datos').setRequired(true)
+    .setChoiceValues(['He leído la información sobre protección de datos. Declaro que soy el padre, la madre o el tutor legal del alumno, o el propio alumno si es mayor de edad, y que los datos son ciertos.']);
+
+  // ── Hoja de respuestas ──
+  const hoja = SpreadsheetApp.create(`Alenda Golf · Respuestas inscripción ${TRIMESTRE}`);
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, hoja.getId());
+
+  Logger.log('ENLACE PARA LAS FAMILIAS (el que envía Castro): ' + form.getPublishedUrl());
+  Logger.log('Editar el formulario: ' + form.getEditUrl());
+  Logger.log('Hoja de respuestas: ' + hoja.getUrl());
+}
