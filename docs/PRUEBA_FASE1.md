@@ -113,7 +113,7 @@ Marca cada casilla al comprobarlo. Si algo no sale como se describe, haz una cap
 ## 3. Pendiente antes del 07/01/2027
 
 ### Cuentas y equipo
-1. **Cuentas de Gustavo y Kirstie** en Supabase: Authentication → Users → Add user, con «Auto Confirm User». Así pueden marcar sus ausencias. Las contraseñas se entregan en persona.
+1. ~~**Cuentas de Gustavo y Kirstie**~~: creadas y enlazadas el 10/12/2026.
 2. Que cada profesor **instale la app** en su móvil: en el iPhone, Compartir → «Añadir a pantalla de inicio»; en Android, el menú → «Instalar aplicación».
 
 ### Protección de datos (obligatorio antes de cargar alumnos reales)
