@@ -2,7 +2,7 @@
  * Alenda Golf · Crea el formulario de Google de inscripción para las familias.
  *
  * Cómo usarlo (una sola vez):
- *   1. Rellena los datos de abajo, entre las comillas.
+ *   1. Revisa los datos de abajo (ya están los del club; el enlace a la política es opcional).
  *   2. En https://script.google.com → «Nuevo proyecto», borra lo que haya, pega este texto y pulsa «Guardar».
  *   3. Pulsa «Ejecutar» y acepta los permisos (es tu propio programa).
  *   4. Abajo, en «Registro de ejecución», salen los enlaces: el del formulario para las familias,
@@ -12,12 +12,12 @@
  * al importar el Excel de respuestas (Ajustes → Alumnos en Excel → Importar). No los cambies.
  */
 
-// ── Datos que hay que completar ──────────────────────────────────────────────────────────
-const RESPONSABLE = '[RESPONSABLE]';                 // Nombre o razón social de quien presta las clases
-const NIF = '[NIF]';
-const DIRECCION = '[DIRECCIÓN]';
-const EMAIL_PROTECCION_DATOS = '[EMAIL PROTECCIÓN DE DATOS]';
-const ENLACE_POLITICA = '[ENLACE A LA POLÍTICA DE PRIVACIDAD]';  // La «segunda capa» publicada (web o documento)
+// ── Datos del responsable del tratamiento (el club; Alenda Golf es su escuela) ─────────────
+const RESPONSABLE = 'Alenda, S.A.';
+const NIF = 'A03694098';
+const DIRECCION = 'Avda. del Mediterráneo, n.º 52, 03670 Monforte del Cid (Alicante)';
+const EMAIL_PROTECCION_DATOS = 'castro@alendagolf.com';
+const ENLACE_POLITICA = '';  // Enlace a la política de privacidad publicada (web o documento); vacío = no se muestra
 const TRIMESTRE = '2.º trimestre 2026-2027';
 
 // Grupos tal como están en la app (Grupos → Horario semanal, 10/12/2026). Si creas o cambias un grupo,
@@ -109,8 +109,8 @@ function crearFormulario() {
       'Finalidad: gestionar la inscripción y las clases de golf, el seguimiento deportivo del alumno (asistencia, notas técnicas, evaluaciones e informes) y las comunicaciones con la familia.\n' +
       'Legitimación: ejecución del contrato de enseñanza; consentimiento para la imagen y la información médica.\n' +
       'Destinatarios: no se ceden datos a terceros, salvo obligación legal. Proveedores tecnológicos con contrato de encargo del tratamiento (entre ellos, Google para este formulario).\n' +
-      `Derechos: acceso, rectificación, supresión, oposición, limitación y portabilidad, en ${EMAIL_PROTECCION_DATOS}.\n` +
-      `Información adicional: ${ENLACE_POLITICA}`
+      `Derechos: acceso, rectificación, supresión, oposición, limitación y portabilidad, en ${EMAIL_PROTECCION_DATOS}.` +
+      (ENLACE_POLITICA ? `\nInformación adicional: ${ENLACE_POLITICA}` : `\nInformación adicional: pídela en ${EMAIL_PROTECCION_DATOS}.`)
     );
   form.addCheckboxItem().setTitle('Declaración y protección de datos').setRequired(true)
     .setChoiceValues(['He leído la información sobre protección de datos. Declaro que soy el padre, la madre o el tutor legal del alumno, o el propio alumno si es mayor de edad, y que los datos son ciertos.']);
